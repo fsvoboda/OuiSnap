@@ -4,7 +4,7 @@ import { Camera as CameraIcon, CameraRotate, Images, SquaresFour } from "@phosph
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/logo";
-import { toJpeg } from "@/lib/image";
+import { toJpeg, type Quality } from "@/lib/image";
 import { usePinch } from "@/lib/pinch";
 import { playShutter } from "@/lib/shutter";
 
@@ -19,6 +19,7 @@ export function Camera({
   shots,
   onShots,
   onOpenPhotos,
+  quality = "standard",
 }: {
   title: string; // nom de l'événement, affiché à côté du logo
   remaining: number | null; // null = illimité
@@ -28,6 +29,7 @@ export function Camera({
   shots: number;
   onShots: (photos: Blob[]) => void;
   onOpenPhotos: () => void;
+  quality?: Quality; // haute qualité : flux vidéo 4K demandé, photos moins réduites
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [facing, setFacing] = useState<Facing>("environment");
@@ -51,7 +53,12 @@ export function Camera({
         if (!navigator.mediaDevices?.getUserMedia) throw new Error("caméra indisponible");
         stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
-          video: { facingMode: { ideal: facing }, width: { ideal: 2560 }, height: { ideal: 1440 } },
+          // Haute qualité : 4K demandé (8 Mpx). Le téléphone donne la taille la plus proche qu'il sait fournir.
+          video: {
+            facingMode: { ideal: facing },
+            width: { ideal: quality === "high" ? 3840 : 2560 },
+            height: { ideal: quality === "high" ? 2160 : 1440 },
+          },
         });
         if (cancelled) return stream.getTracks().forEach((track) => track.stop());
         const video = videoRef.current!;
@@ -90,7 +97,7 @@ export function Camera({
       video?.removeEventListener("resize", resized);
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [facing]);
+  }, [facing, quality]);
 
   function changeZoom(value: number) {
     const lens = zoomTrack.current;
@@ -113,7 +120,7 @@ export function Camera({
     setBusy(true);
     playShutter();
     try {
-      onShots([await toJpeg(video, optical ? 1 : zoom)]);
+      onShots([await toJpeg(video, optical ? 1 : zoom, quality)]);
       navigator.vibrate?.(10);
     } catch {
       // Image pas encore prête : l'invité peut simplement réappuyer.
@@ -130,7 +137,7 @@ export function Camera({
     const photos: Blob[] = [];
     for (const file of files) {
       try {
-        photos.push(await toJpeg(file));
+        photos.push(await toJpeg(file, 1, quality));
       } catch {
         // Fichier illisible (vidéo, format inconnu) : ignoré.
       }

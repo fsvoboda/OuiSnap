@@ -18,7 +18,7 @@ DATA="$DATA" php -r '
   // À faire avant le fichier SQL, dont les index portent sur ces colonnes.
   $added = [
     "photos" => ["client_id" => "TEXT NULL", "late_taken_at" => "TEXT NULL"],
-    "events" => ["delete_at" => "TEXT NULL", "delete_warned_at" => "TEXT NULL"],
+    "events" => ["delete_at" => "TEXT NULL", "delete_warned_at" => "TEXT NULL", "high_quality" => "INTEGER NOT NULL DEFAULT 0"],
   ];
   foreach ($added as $table => $columns) {
     $present = array_column($pdo->query("PRAGMA table_info($table)")->fetchAll(PDO::FETCH_ASSOC), "name");

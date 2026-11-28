@@ -63,6 +63,8 @@ $reveal = posted_date('revealAt', 'La date de révélation', true);
 $delete = posted_date('deleteAt', 'La date de suppression', false);
 $maxGuests = posted_limit('maxGuests', 'Le nombre maximum de photographes');
 $maxPhotos = posted_limit('maxPhotos', 'Le nombre maximum de photos par photographe');
+// Haute qualité : case cochée = « 1 ». Tout autre valeur, ou rien, garde la qualité standard.
+$highQuality = ($_POST['highQuality'] ?? '') === '1' ? 1 : 0;
 
 if ($reveal <= $starts) {
     fail(422, 'invalid', 'La révélation doit avoir lieu après le début.');
@@ -85,7 +87,7 @@ if ($delete !== null && $delete->format('Y-m-d') > add_months($closes, DELETE_AF
 }
 
 $format = fn (?DateTimeImmutable $date) => $date?->format('Y-m-d H:i:s');
-$values = [$title, $kind, $organizerName, $organizerEmail, $format($starts), $format($closes), $format($reveal), $maxGuests, $maxPhotos, $format($delete)];
+$values = [$title, $kind, $organizerName, $organizerEmail, $format($starts), $format($closes), $format($reveal), $maxGuests, $maxPhotos, $highQuality, $format($delete)];
 $id = (int) ($_POST['id'] ?? 0);
 
 if ($id > 0) {
@@ -113,7 +115,7 @@ if ($id > 0) {
             }
             $pdo->prepare(
                 'UPDATE events
-                 SET title = ?, kind = ?, organizer_name = ?, organizer_email = ?, starts_at = ?, closes_at = ?, reveal_at = ?, max_guests = ?, max_photos_per_guest = ?, delete_at = ?'
+                 SET title = ?, kind = ?, organizer_name = ?, organizer_email = ?, starts_at = ?, closes_at = ?, reveal_at = ?, max_guests = ?, max_photos_per_guest = ?, high_quality = ?, delete_at = ?'
                 . ($reset ? ', delete_warned_at = NULL' : '') . '
                  WHERE id = ?'
             )->execute([...$values, $id]);
@@ -142,8 +144,8 @@ if ($id > 0) {
     $stmt = db()->prepare(
         'INSERT INTO events
            (title, kind, organizer_name, organizer_email, starts_at, closes_at, reveal_at, max_guests,
-            max_photos_per_guest, delete_at, code, album_key, album_token_hash)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            max_photos_per_guest, high_quality, delete_at, code, album_key, album_token_hash)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
     $stmt->execute([...$values, $code, $key, hash('sha256', $key)]);
     $id = (int) db()->lastInsertId();

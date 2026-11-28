@@ -73,6 +73,7 @@ export function EventForm({
   const [maxPhotos, setMaxPhotos] = useState(
     event?.maxPhotos?.toString() ?? "",
   );
+  const [highQuality, setHighQuality] = useState(event?.highQuality ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -93,6 +94,7 @@ export function EventForm({
         deleteAt: closingIso(deletesOn),
         maxGuests,
         maxPhotos,
+        highQuality: highQuality ? "1" : "0",
       });
       // Le QR code doit être sur le serveur avant l'envoi du message d'ouverture aux organisateurs.
       if (!saved.event.hasQr)
@@ -317,6 +319,24 @@ export function EventForm({
           </p>
         </div>
       </div>
+
+      <label className="flex items-start gap-3">
+        <input
+          id="highQuality"
+          type="checkbox"
+          checked={highQuality}
+          onChange={(change) => setHighQuality(change.target.checked)}
+          className="mt-1 size-5 shrink-0 accent-or"
+        />
+        <span className="flex flex-col gap-1">
+          <span className="text-creme">Photos en haute qualité</span>
+          <span className="text-sm text-brume">
+            Photos jusqu&apos;à 4 096 px, environ 3 Mo chacune au lieu de 1 Mo :
+            plus nettes, mais plus longues à envoyer et trois fois plus
+            d&apos;espace occupé.
+          </span>
+        </span>
+      </label>
 
       {error && (
         <p role="alert" className="text-sm text-[#f0a39e]">

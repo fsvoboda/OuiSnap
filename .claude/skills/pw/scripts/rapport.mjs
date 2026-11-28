@@ -1,6 +1,6 @@
 // Bilan des tests Playwright de OuiSnap : fabrique .playwright-mcp/rapport-pw.html à partir de resultats.json.
 // Chaque script de test enregistre son résultat dans .playwright-mcp/dernier-<test>.json (avec date et heures). Ensuite :
-//   node .claude/skills/pw/scripts/rapport.mjs ajouter <mariage|mot-de-passe|types|reprise>   ajoute ce passage à l'historique
+//   node .claude/skills/pw/scripts/rapport.mjs ajouter <mariage|mot-de-passe|types|reprise|qualite>   ajoute ce passage à l'historique
 //   node .claude/skills/pw/scripts/rapport.mjs                                        régénère seulement la page
 // La sortie donne le verdict et la liste des captures à publier avec la page.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -121,6 +121,29 @@ const TESTS = [
       ["reprise-8-limite.png", "Limite atteinte pendant la coupure"],
       ["reprise-10-album-devoile.png", "Album dévoilé : les photos en attente partent quand même"],
       ["reprise-11-photo-tardive.png", "Photo tardive refusée, fiche ancienne repartie"],
+    ],
+  },
+  {
+    id: "qualite",
+    name: "Photos en haute qualité",
+    script: "e2e-qualite.js",
+    summary:
+      "Le réglage « Photos en haute qualité » d'un événement : décoché par défaut, conservé à l'enregistrement et à la réouverture de la fiche, transmis à l'invité, et réellement appliqué aux photos importées (grand côté de 2560 px en standard, 4096 px en haute qualité).",
+    limits: [
+      "La photo est importée depuis la galerie (champ fichier) : la vraie caméra 4K d'un téléphone n'est pas testée, ni la demande d'un flux de 3840 par 2160.",
+      "Le poids réel des fichiers (environ 1 Mo ou 3 Mo) et le rendu de la qualité JPEG ne sont pas mesurés.",
+      "Le délai maximal d'un envoi (5 minutes) n'est pas rejoué.",
+      "MySQL (production) n'est pas couvert : le test tourne sur SQLite.",
+    ],
+    expected: [
+      { pattern: /401 \(Unauthorized\)/, why: "la page admin vérifie s'il existe une session avant la connexion" },
+    ],
+    shots: [
+      ["qualite-1-formulaire.png", "Formulaire : case décochée par défaut"],
+      ["qualite-2-invite-standard.png", "Invité : réglage standard"],
+      ["qualite-3-case-cochee.png", "Fiche rouverte : case cochée"],
+      ["qualite-4-invite-haute-qualite.png", "Invité : haute qualité"],
+      ["qualite-5-case-decochee.png", "Case décochée de nouveau"],
     ],
   },
 ];

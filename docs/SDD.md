@@ -260,7 +260,7 @@ Chaque page est un dossier de [`../src/app/`](../src/app/). Les paramètres sont
 | [`upload-queue.ts`](../src/lib/upload-queue.ts) | La file d'envoi des photos de l'invité : singleton `uploadQueue`, boucle d'envoi, reprise, tableau des réponses du serveur (voir [5.5](#55-file-denvoi-des-photos)). Aucun accès au navigateur à l'import : la page est prérendue en statique. |
 | [`photo-store.ts`](../src/lib/photo-store.ts) | Stockage des photos en attente sur le téléphone (IndexedDB) avec repli en mémoire : `openStore()`, `countStored()`, type `QueuedPhoto` (voir [5.5](#55-file-denvoi-des-photos)). |
 | [`wake-lock.ts`](../src/lib/wake-lock.ts) | `useWakeLock(actif)` : garde l'écran allumé pendant l'envoi (voir [5.5](#55-file-denvoi-des-photos)). |
-| [`image.ts`](../src/lib/image.ts) | `toJpeg()` : réduit une image ou une image de la vidéo en JPEG de 2560 px au plus sur le grand côté, qualité 0,85. Gère le zoom numérique en ne gardant que le centre. |
+| [`image.ts`](../src/lib/image.ts) | `toJpeg()` : `toJpeg(input, zoom, quality)` réduit une image ou une image de la vidéo en JPEG. `quality` vaut `"standard"` (2560 px au plus sur le grand côté, qualité 0,85, environ 1 Mo) ou `"high"` (4096 px, qualité 0,92, environ 3 Mo ; réglage `highQuality` de l'événement). Gère le zoom numérique en ne gardant que le centre. |
 | [`kinds.ts`](../src/lib/kinds.ts) | Les quatre natures d'événement et les textes qui en dépendent côté front. `kindOf()` retombe sur « autre » pour une valeur inconnue. `kindKey()` renvoie la clé de la nature (ou « autre ») : elle choisit le dessin des cartes imprimables. |
 | [`pinch.ts`](../src/lib/pinch.ts) | `usePinch()` : pincement à deux doigts et glissement à un doigt. |
 | [`qr.ts`](../src/lib/qr.ts) | `guestUrl()` (`/e/?c=CODE`), `albumUrl()` (`/album/?k=CLÉ`, l'album privé), `qrDataUrl()` (QR code sans logo, couleur `#1a2620` sur blanc) et `uploadEventQr()`, qui dépose sur le serveur l'image du QR code des invités pour les e-mails. Ce QR code des e-mails, celui de la page des organisateurs et celui du plein écran n'ont pas de logo. |
@@ -343,7 +343,7 @@ Pourquoi deux magasins : à la réouverture, seules les fiches sont chargées ; 
 3. Relecture de la fiche et des octets. Fiche absente : un autre onglet l'a envoyée, elle sort de la liste et le compteur est redemandé par `join`. Octets absents, poids différent ou début autre que `FF D8` : fiche supprimée et message « 1 photo en attente était illisible et n'a pas pu être envoyée. »
 4. `api("upload", { token, client_id, taken_at, photo }, { timeout, signal })`. `taken_at` est `String(createdAt)`.
 
-Délai maximal d'un envoi : 60 secondes, plus 30 secondes par Mo, plafonné à 180 secondes (0,5 Mo : 75 s ; 3 Mo : 150 s). `JOIN_TIMEOUT_MS` : 30 secondes pour les appels `join`.
+Délai maximal d'un envoi : 60 secondes, plus 30 secondes par Mo, plafonné à 300 secondes (0,5 Mo : 75 s ; 3 Mo : 150 s ; plafond atteint à 8 Mo). Le plafond était de 180 secondes avant la haute qualité ; il vaut pour tous les événements (`uploadTimeout`). `JOIN_TIMEOUT_MS` : 30 secondes pour les appels `join`.
 
 Les constantes sont en tête de `upload-queue.ts` : `KEEP_MS` (7 jours), `MAX_ATTEMPTS` (5), `RETRY_SECONDS` (6, 12, 24, 48, 60), `UPCOMING_RETRY_SECONDS` (60), `HIDDEN_ABORT_MS` (10 s), `AWAKE_MS` (3 minutes).
 
@@ -407,7 +407,7 @@ Fermeture de la page : tant que `waiting > 0`, `beforeunload` demande confirmati
 
 Dans `Camera` :
 
-- Flux obtenu par `getUserMedia`, caméra arrière par défaut, 2560 × 1440 demandés, sans son.
+- Flux obtenu par `getUserMedia`, caméra arrière par défaut, 2560 × 1440 demandés (3840 × 2160 en haute qualité : le téléphone fournit la taille la plus proche qu'il sait faire), sans son. `Camera` reçoit la propriété `quality` ; le bouton qui ouvre l'appareil natif ou la galerie donne la vraie photo du téléphone, réduite à 4096 px en haute qualité.
 - La photo est une capture de l'image vidéo en cours, pas une prise par le capteur photo du téléphone.
 - Zoom : optique si le téléphone l'expose (plafonné à 6×), sinon numérique (plafonné à 4×). Pincement ou bouton 1× / 2×.
 - Le cadre affiché a exactement les proportions de la photo enregistrée. Il suit la rotation du téléphone.
@@ -526,7 +526,7 @@ Codes d'erreur communs :
 
 | Fichier | Rôle | Accès | Entrées | Réponse | Erreurs propres |
 |---|---|---|---|---|---|
-| `join.php` | Découvrir un événement, reprendre une session ou s'inscrire | Public, avec le code | `code` ; puis `token`, ou `name` et `email` (facultatif) | `token`, `name`, `event` (`title`, `kind`, `maxPhotos`, `emailBonus`, `state`, `opensAt`), `count` | 404 `event` (code inconnu), 403 `upcoming`, 403 `closed`, 410 `expired`, 409 `full` (nombre de photographes atteint), 422 `email` |
+| `join.php` | Découvrir un événement, reprendre une session ou s'inscrire | Public, avec le code | `code` ; puis `token`, ou `name` et `email` (facultatif) | `token`, `name`, `event` (`title`, `kind`, `maxPhotos`, `highQuality` (booléen), `emailBonus`, `state`, `opensAt`), `count` | 404 `event` (code inconnu), 403 `upcoming`, 403 `closed`, 410 `expired`, 409 `full` (nombre de photographes atteint), 422 `email` |
 | `upload.php` | Recevoir une photo | Jeton | `token`, fichier `photo`, `client_id` (facultatif : 32 caractères hexadécimaux), `taken_at` (facultatif : date de prise en millisecondes depuis 1970) | `id`, `count`, `state` (`open` ou `closed`, y compris sur un doublon) et `duplicate: true` si la photo avait déjà été reçue | 400 `client_id` (identifiant mal formé), 400 `upload`, 413 `size` (plus de 15 Mo), 415 `format` (pas un JPEG, ou côté de plus de 8000 px), 409 `limit`, 403 `upcoming` / `closed`, 410 `expired`, 500 `server` |
 | `photos.php` | Lister ses photos | Jeton | `token` | `photos` (`id`, `width`, `height`, `liked`), `count` | 410 `expired` |
 | `photo.php` | Image d'une de ses photos | Jeton | `token`, `id`, `size` (`thumb` ou autre) | Image JPEG | 404 `photo`, 410 `expired` |
@@ -569,14 +569,14 @@ Les quatre passent par `current_album()` : 404 `album` si la clé est inconnue, 
 | `admin-forgot.php` | Envoyer le lien de réinitialisation | Public | aucune | `sentTo` (adresses masquées) | 503 `config`, 429 `locked`, 500 `mail` |
 | `admin-reset.php` | Vérifier le lien, ou choisir le nouveau mot de passe | Jeton du lien | `token` seul (vérification) ; ou `token`, `password`, `confirm` | `ok` | 410 `link`, 422 `invalid` |
 | `admin-events.php` | Lister les événements avec leurs compteurs, et donner l'état de l'envoi des e-mails | Session admin | aucune | `events` (voir `admin_event_payload()`), `status` (voir ci-dessous) | — |
-| `admin-event-save.php` | Créer (sans `id`) ou modifier (avec `id`) un événement | Session admin | `id`, `title`, `kind`, `organizerName`, `organizerEmail`, `startsAt`, `revealAt`, `closesAt`, `deleteAt` (facultatif), `maxGuests`, `maxPhotos` | `event` | 422 `invalid`, 404 `event` |
+| `admin-event-save.php` | Créer (sans `id`) ou modifier (avec `id`) un événement | Session admin | `id`, `title`, `kind`, `organizerName`, `organizerEmail`, `startsAt`, `revealAt`, `closesAt`, `deleteAt` (facultatif), `maxGuests`, `maxPhotos`, `highQuality` (`'1'` = coché) | `event` | 422 `invalid`, 404 `event` |
 | `admin-event-delete.php` | Supprimer un événement, ses invités, ses photos et son QR code (par `delete_event()`, comme la suppression automatique) | Session admin | `id` | `ok` | 404 `event`, 500 `server` (fichiers ou lignes non supprimés : l'album est conservé) |
 | `admin-event-qr.php` | Déposer l'image du QR code d'un événement | Session admin | `id`, fichier `qr` (PNG, 512 Ko au plus) | `ok` | 404 `event`, 400 `upload`, 415 `format`, 500 `server` |
 | `admin-album.php` | Lister les photos d'un album, même avant la révélation | Session admin | `id` | `photos` | — |
 | `admin-photo.php` | Image d'une photo | Session admin | `id`, `size` | Image JPEG | 404 `photo` |
 | `admin-photo-delete.php` | Supprimer une photo, à tout moment | Session admin | `id` | `ok` | 404 `photo` |
 
-Règles de `admin-event-save.php` : nom de l'album obligatoire (120 caractères au plus) ; nature parmi `mariage`, `bapteme`, `anniversaire`, `autre` ; nom (80 caractères au plus) et e-mail des organisateurs obligatoires ; début et révélation obligatoires ; révélation après le début ; clôture, si elle est donnée, après la révélation ; limites entre 1 et 65 535, ou vides pour « illimité ». Date de suppression `deleteAt` (même format que `closesAt`, fin du jour choisi), facultative, lue par `posted_date()` : refusée en 422 `invalid` sans clôture (« La suppression automatique demande une date de clôture… »), avant la clôture (« La suppression ne peut pas avoir lieu avant la clôture. »), ou plus de six mois après (« …plus de six mois après la clôture. Pour garder l'album plus longtemps, repoussez sa date de clôture. »). Le plafond se compare au jour près, en UTC, à `add_months($closes, DELETE_AFTER_MONTHS)` : le formulaire envoie la fin du jour local, qui peut dépasser d'une heure le plafond exact au changement d'heure ; `deletion_due_at()` ramène de toute façon la date au plafond. En **modification**, lecture de l'événement, décision et `UPDATE` se font dans une seule transaction (`beginTransaction`/`commit`, `rollBack` sur toute exception, 404 `event` si l'id n'existe pas) : si `delete_warned_at` n'est pas nul, il est remis à `NULL` dans le même `UPDATE`, et les lignes non envoyées de `mail_queue` des natures `delete_organizer` et `delete_admin` sont supprimées (`clear_delete_warning_mails($id)`, sans l'option qui garderait les envoyées : toutes partent), quand la nouvelle échéance (`deletion_due_at()` sur les valeurs saisies) est `null`, ou à plus de trente jours (`now < deletion_warning_from($newDue)`), ou antérieure à l'ancienne, ou quand l'adresse des organisateurs (minuscules, espaces retirés) change. À la création, `delete_at` est inséré avec l'événement ; `delete_warned_at` reste nul ; le serveur tire un code de 8 caractères (alphabet sans `O`, `0`, `I`, `1`) et une clé d'album de 48 caractères hexadécimaux.
+Règles de `admin-event-save.php` : nom de l'album obligatoire (120 caractères au plus) ; nature parmi `mariage`, `bapteme`, `anniversaire`, `autre` ; nom (80 caractères au plus) et e-mail des organisateurs obligatoires ; début et révélation obligatoires ; révélation après le début ; clôture, si elle est donnée, après la révélation ; limites entre 1 et 65 535, ou vides pour « illimité » ; `highQuality` vaut 1 si le champ reçu est `'1'`, sinon 0 (colonne `high_quality`, ajoutée aux bases SQLite existantes par le tableau `$added` de `scripts/local.sh`). Date de suppression `deleteAt` (même format que `closesAt`, fin du jour choisi), facultative, lue par `posted_date()` : refusée en 422 `invalid` sans clôture (« La suppression automatique demande une date de clôture… »), avant la clôture (« La suppression ne peut pas avoir lieu avant la clôture. »), ou plus de six mois après (« …plus de six mois après la clôture. Pour garder l'album plus longtemps, repoussez sa date de clôture. »). Le plafond se compare au jour près, en UTC, à `add_months($closes, DELETE_AFTER_MONTHS)` : le formulaire envoie la fin du jour local, qui peut dépasser d'une heure le plafond exact au changement d'heure ; `deletion_due_at()` ramène de toute façon la date au plafond. En **modification**, lecture de l'événement, décision et `UPDATE` se font dans une seule transaction (`beginTransaction`/`commit`, `rollBack` sur toute exception, 404 `event` si l'id n'existe pas) : si `delete_warned_at` n'est pas nul, il est remis à `NULL` dans le même `UPDATE`, et les lignes non envoyées de `mail_queue` des natures `delete_organizer` et `delete_admin` sont supprimées (`clear_delete_warning_mails($id)`, sans l'option qui garderait les envoyées : toutes partent), quand la nouvelle échéance (`deletion_due_at()` sur les valeurs saisies) est `null`, ou à plus de trente jours (`now < deletion_warning_from($newDue)`), ou antérieure à l'ancienne, ou quand l'adresse des organisateurs (minuscules, espaces retirés) change. À la création, `delete_at` est inséré avec l'événement ; `delete_warned_at` reste nul ; le serveur tire un code de 8 caractères (alphabet sans `O`, `0`, `I`, `1`) et une clé d'album de 48 caractères hexadécimaux.
 
 `admin-events.php` lit les événements par `SELECT e.*` : les colonnes `delete_at` et `delete_warned_at` arrivent donc sans changement de ce fichier, et `admin_event_payload()` en tire les champs de suppression (voir ci-dessous). Il fait trois choses en plus de lister : il attribue une clé aux anciens albums qui n'en avaient pas en clair, il déclenche l'envoi des e-mails en attente (`send_due_mails()`, avant la lecture de l'état), et il renvoie `status`, fabriqué par `admin_status()` (`lib.php`) :
 
@@ -593,7 +593,7 @@ Règles de `admin-event-save.php` : nom de l'album obligatoire (120 caractères 
 | `autoDeleteLastTitle` | Titre de l'album supprimé à cette occasion |
 | `autoDeleteCount` | Nombre total d'albums supprimés automatiquement (0 si aucun) |
 
-Champs ajoutés à chaque élément de `events` par `admin_event_payload()` : `deleteAt` (date choisie par l'administrateur, `null` si vide), `deletesAt` (date réelle de suppression au plus tôt, `null` sans échéance), `deleteNear` (échéance à moins de trente jours ou dépassée), `deleteWarnedAt` (mise en file du préavis, `null` tant qu'il n'est pas en file), `deleteWarningSentAt` (premier envoi réussi d'un message de préavis, `null` tant que rien n'est parti). La lecture de la file est protégée : sur `PDOException`, comme si rien n'était parti.
+Champs ajoutés à chaque élément de `events` par `admin_event_payload()` : `highQuality` (booléen, type TypeScript `AdminEvent.highQuality` ; `EventInfo.highQuality` côté invité, renvoyé par `event_payload()` de `join.php`), `deleteAt` (date choisie par l'administrateur, `null` si vide), `deletesAt` (date réelle de suppression au plus tôt, `null` sans échéance), `deleteNear` (échéance à moins de trente jours ou dépassée), `deleteWarnedAt` (mise en file du préavis, `null` tant qu'il n'est pas en file), `deleteWarningSentAt` (premier envoi réussi d'un message de préavis, `null` tant que rien n'est parti). La lecture de la file est protégée : sur `PDOException`, comme si rien n'était parti.
 
 Si la lecture échoue (table `mail_queue` absente, par exemple), `admin_status()` note l'erreur dans le journal et renvoie les valeurs lues jusque-là : la liste des événements s'affiche quand même. Le front (`MailStatus` dans `src/components/admin/admin-app.tsx`, type `AdminStatus` dans `types.ts`) affiche le bloc dans la bulle `StatusBubble`, placée à côté du titre « Événements » (le bouton n'est pas rendu sans `status`) ; il traite `status` comme facultatif. La fonction `statusAlerts(status)` décide si le bouton prend l'état d'alerte : `cronAge` nul ou supérieur à deux heures, au moins un e-mail abandonné, ou tâche déjà passée avec `retentionAge` absent ou supérieur à deux heures. Les libellés d'accessibilité du bouton sont « Service : quelque chose demande votre attention. Voir le détail » et « Service : tout va bien. Voir le détail ».
 
@@ -683,6 +683,7 @@ erDiagram
     datetime reveal_mail_sent_at
     smallint max_guests
     smallint max_photos_per_guest
+    tinyint high_quality
     char album_token_hash UK
     char album_key UK
     timestamp created_at
@@ -783,6 +784,7 @@ Dix tables en production : neuf créées par les migrations, plus `migrations`, 
 | `reveal_mail_sent_at` | DATETIME (UTC), nul possible | Réservation des messages de révélation : date à laquelle ils ont été mis en file. Nul = pas encore traité. L'envoi lui-même se lit dans `mail_queue`. |
 | `max_guests` | SMALLINT, nul possible | Nombre maximum de photographes. Nul = illimité. |
 | `max_photos_per_guest` | SMALLINT, nul possible | Photos par photographe. Nul = illimité. |
+| `high_quality` | TINYINT(1), défaut 0 | Photos en haute qualité (migration 019) : 1 = le téléphone réduit les photos à 4096 px, qualité 0,92 ; 0 = 2560 px, qualité 0,85. En SQLite local : `high_quality INTEGER`. |
 | `album_token_hash` | CHAR(64), unique, nul possible | SHA-256 de la clé d'album |
 | `album_key` | CHAR(48), unique, nul possible | Clé d'album en clair, pour afficher le lien dans l'administration et l'écrire dans les e-mails |
 | `created_at` | TIMESTAMP | Création |
@@ -897,6 +899,7 @@ Fichiers de [`../database/`](../database/), appliqués dans l'ordre de leur nom.
 | `016_mail_queue.sql` | Table `mail_queue`, avec sa clé unique, ses deux index et ses deux clés étrangères. `CREATE TABLE IF NOT EXISTS`, une seule instruction. L'ancien code ne la connaît pas : la migration peut passer avant le déploiement. |
 | `017_auto_delete.sql` | `events.delete_at` et `events.delete_warned_at` (DATETIME nuls, après `closes_at`). Une seule instruction `ALTER TABLE … ADD COLUMN` pour les deux. **Doit passer avant le déploiement** : le nouveau `admin-event-save.php` écrit `delete_at` à chaque enregistrement d'événement (voir [13.1](#131-procédure)). |
 | `018_photo_late.sql` | `photos.late_taken_at` (DATETIME nul, après `client_id`). Une seule instruction `ALTER TABLE … ADD COLUMN`. **Doit passer avant le déploiement** : le nouveau `upload.php` nomme la colonne dans son `INSERT` (voir [13.1](#131-procédure)). |
+| `019_high_quality.sql` | `events.high_quality` (TINYINT(1) NOT NULL DEFAULT 0, après `max_photos_per_guest`). Une seule instruction `ALTER TABLE … ADD COLUMN`. **Doit passer avant le déploiement** : le nouveau `admin-event-save.php` écrit la colonne et `join.php` la lit ; sans elle, la création d'un événement et l'entrée d'un invité échoueraient (500). L'ancien code nomme ses colonnes et l'ignore. Retour arrière : redéployer le commit précédent ; la colonne reste, sans effet. |
 
 Les migrations 002, 003 et 005 contiennent des données de démonstration. Sur une base neuve, elles créent un événement `DEMO2026` en production : le supprimer depuis l'administration s'il n'est pas voulu.
 
@@ -946,7 +949,7 @@ Seule exception : le QR code (`qr.php`), public, parce qu'il doit s'afficher dan
 
 ### 8.3 Cycle de vie
 
-- Avant envoi, le navigateur réduit la photo à 2560 px et la recompresse en JPEG.
+- Avant envoi, le navigateur réduit la photo à 2560 px (4096 px en haute qualité) et la recompresse en JPEG (qualité 0,85, ou 0,92 en haute qualité).
 - À la réception, le serveur vérifie le fichier ([10.6](#106-validation-des-envois-de-fichiers)), le range, crée la vignette, puis insère la ligne en base.
 - Suppression d'une photo (invité ou administrateur) : ligne supprimée, puis fichier et vignette.
 - Suppression d'un événement (par l'administrateur ou automatique) : `delete_event()` efface les fichiers d'abord, puis la base. Si un fichier résiste, l'opération s'arrête et l'album est conservé ([8.5](#85-conservation-et-suppression-automatique)).
@@ -1256,7 +1259,7 @@ Ces fichiers ne s'appliquent qu'en production (Apache). En local, `lib.php`, `ma
 
 Les fichiers sont rangés hors du dossier web : même un fichier malveillant ne pourrait pas être exécuté par une adresse.
 
-Les limites d'envoi de PHP chez OVH (`upload_max_filesize`, `post_max_size`) ne sont pas réglées par le dépôt : à confirmer. Une photo réduite à 2560 px reste en pratique très en dessous des 15 Mo.
+Les limites d'envoi de PHP chez OVH (`upload_max_filesize`, `post_max_size`) ne sont pas réglées par le dépôt. Valeurs constatées chez OVH le 28 novembre 2026 : `upload_max_filesize` 128M, `post_max_size` 130M, `memory_limit` 512M, extension GD présente. Une photo réduite à 2560 px (environ 1 Mo) ou à 4096 px (environ 3 Mo) reste très en dessous des 15 Mo acceptés par `upload.php`.
 
 ### 10.7 Risques connus et limites
 
@@ -1415,6 +1418,8 @@ Deux points à savoir :
 **Invité avec la page ouverte pendant la mise en ligne.** Sa page déjà chargée continue de fonctionner avec l'ancien code : elle envoie les photos sans `client_id`, que le nouveau `upload.php` accepte comme avant (sans anti-doublon). Les photos en attente d'une page de la nouvelle version sont gardées sur le téléphone et reprises à la réouverture. Avec la version des photos tardives : une page ancienne continue d'envoyer sans date de prise ; avant la révélation c'est accepté comme avant, après la révélation c'est refusé comme avant (403 `closed`), et ses photos repartent dès que l'invité recharge la page (la nouvelle version remet en file les fiches `closed` de l'ancienne). Faire la mise en ligne hors d'un événement en cours reste préférable. Retour arrière : redéployer le commit précédent ; la colonne reste, sans effet.
 
 **Cas de `018_photo_late.sql` (photos prises avant la révélation).** Elle ajoute `photos.late_taken_at`. **Elle passe avant le déploiement** : le nouveau `upload.php` nomme la colonne dans son `INSERT`, et sans elle tout envoi de photo échoue en 500, avant comme après la révélation. L'ordre n'est pas négociable. L'ancien code, lui, nomme ses colonnes et ignore celle-ci : la migration en avance ne le gêne pas. Retour arrière : redéployer le commit précédent ; la colonne reste, sans effet. Seul effet de bord : une page de la nouvelle version déjà chargée, avec des photos en attente après la révélation, recevrait de nouveau `closed` et les marquerait `late`, donc ne les renverrait plus ; elles restent 7 jours sur le téléphone, mais il faudrait vider `reason` à la main pour qu'elles repartent.
+
+**Cas de `019_high_quality.sql` (photos en haute qualité).** Elle ajoute `events.high_quality` (0 par défaut). **Elle passe avant le déploiement** : le nouveau `join.php` nomme la colonne dans son `SELECT`, et sans elle aucun invité ne pourrait rejoindre un album (500) ; le nouveau `admin-event-save.php` l'écrit à chaque enregistrement d'événement. L'ancien code nomme ses colonnes et l'ignore : la migration en avance ne le gêne pas. Retour arrière : redéployer le commit précédent ; la colonne reste, sans effet, et les photos repassent en qualité standard.
 
 **Exception : la toute première installation.** Le script de migration lit les accès MySQL dans le `api/config.php` présent sur le serveur. Sur un hébergement vide, il faut donc déployer une première fois, puis migrer.
 
@@ -1605,7 +1610,7 @@ Uniquement ce que le code ou le README d'origine confirment.
 | Limite | Source |
 |---|---|
 | Archive ZIP : 4 Go et 65 535 fichiers au plus | `album-zip.php` |
-| Photo : JPEG, 15 Mo et 8000 px de côté au plus à la réception ; 2560 px après réduction par l'appli | `upload.php`, `src/lib/image.ts` |
+| Photo : JPEG, 15 Mo et 8000 px de côté au plus à la réception ; 2560 px après réduction par l'appli (4096 px en haute qualité) | `upload.php`, `src/lib/image.ts` |
 | Page fermée : rien ne part. Les photos en attente sont gardées sur le téléphone et repartent à la prochaine ouverture de la page | `upload-queue.ts` |
 | Le téléphone peut effacer le stockage de la page s'il manque de place ; Safari l'efface après 7 jours sans visite : les photos en attente sont alors perdues | `photo-store.ts` |
 | Navigation privée : les photos en attente survivent à un rechargement, pas à la fermeture de l'onglet, et l'appli ne peut pas le détecter | `photo-store.ts` |

@@ -114,6 +114,8 @@ function event_payload(array $event, bool $hasEmail = false): array
         'emailBonus' => $event['max_photos_per_guest'] === null ? 0 : EMAIL_BONUS,
         'state' => event_state($event),
         'opensAt' => utc($event['starts_at'] ?? null)?->format(DATE_ATOM),
+        // Haute qualité : le téléphone garde des photos plus grandes et moins compressées.
+        'highQuality' => !empty($event['high_quality']),
     ];
 }
 
@@ -530,6 +532,7 @@ function admin_event_payload(array $event): array
         'revealAt' => reveal_at($event)?->format(DATE_ATOM),
         'maxGuests' => $int($event['max_guests']),
         'maxPhotos' => $int($event['max_photos_per_guest']),
+        'highQuality' => !empty($event['high_quality']),
         'albumKey' => $event['album_key'],
         'state' => event_state($event),
         'revealed' => is_revealed($event),

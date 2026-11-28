@@ -9,6 +9,7 @@ export type EventInfo = {
   emailBonus: number; // photos offertes à qui laisse son e-mail (0 si l'album est illimité)
   state: "upcoming" | "open" | "closed" | "expired";
   opensAt: string | null;
+  highQuality?: boolean; // photos plus grandes et moins compressées (réglage de l'événement)
 };
 
 export class ApiError extends Error {

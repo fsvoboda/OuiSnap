@@ -56,8 +56,8 @@ const HIDDEN_ABORT_MS = 10_000;
 const AWAKE_MS = 3 * 60 * 1000;
 const JOIN_TIMEOUT_MS = 30_000;
 
-// Délai maximal d'un envoi : 60 s, plus 30 s par Mo, plafonné à 3 minutes.
-const uploadTimeout = (bytes: number) => Math.min(180_000, 60_000 + (30_000 * bytes) / (1024 * 1024));
+// Délai maximal d'un envoi : 60 s, plus 30 s par Mo, plafonné à 5 minutes (photos en haute qualité : 3 à 5 Mo).
+const uploadTimeout = (bytes: number) => Math.min(300_000, 60_000 + (30_000 * bytes) / (1024 * 1024));
 
 // Même forme que les noms de fichier du serveur : 32 caractères hexadécimaux.
 function newId() {

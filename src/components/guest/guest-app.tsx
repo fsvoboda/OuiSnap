@@ -500,6 +500,7 @@ export function GuestApp() {
       shots={shots}
       onShots={addShots}
       onOpenPhotos={() => setScreen("photos")}
+      quality={event.highQuality ? "high" : "standard"}
     />
   );
 }

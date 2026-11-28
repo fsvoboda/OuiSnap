@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS events (
   reveal_mail_sent_at TEXT NULL,
   max_guests INTEGER NULL,
   max_photos_per_guest INTEGER NULL,
+  high_quality INTEGER NOT NULL DEFAULT 0,
   album_token_hash TEXT NULL UNIQUE,
   album_key TEXT NULL UNIQUE,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP

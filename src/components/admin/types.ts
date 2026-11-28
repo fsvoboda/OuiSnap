@@ -11,6 +11,7 @@ export type AdminEvent = {
   revealAt: string | null;
   maxGuests: number | null;
   maxPhotos: number | null;
+  highQuality?: boolean; // photos plus grandes et moins compressées par le téléphone de l'invité
   albumKey: string | null;
   state: "upcoming" | "open" | "closed" | "expired";
   revealed: boolean;

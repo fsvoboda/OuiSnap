@@ -31,7 +31,7 @@ stateDiagram-v2
     Revele --> [*]: suppression par l'admin
 ```
 
-1. **Création.** Franck crée l'événement dans l'administration : type, nom de l'album, nom et e-mail des organisateurs, dates, limites. Le QR code et le lien privé des organisateurs sont créés avec lui.
+1. **Création.** Franck crée l'événement dans l'administration : type, nom de l'album, nom et e-mail des organisateurs, dates, limites, qualité des photos. Le QR code et le lien privé des organisateurs sont créés avec lui.
 2. **À venir.** Avant la date de début, le QR code répond « L'album n'est pas encore ouvert » et indique le jour et l'heure d'ouverture.
 3. **Ouverture.** À la date de début, les invités peuvent photographier. Les organisateurs reçoivent un e-mail avec le QR code et le lien de leur album.
 4. **Prise de photos.** Les invités scannent, se présentent, photographient. Les organisateurs suivent les compteurs, mais ne voient aucune image.
@@ -61,6 +61,8 @@ Un événement est un mariage, un baptême, un anniversaire ou un autre événem
 ### Envoi des photos
 
 Une photo prise n'est plus perdue si l'invité ferme la page ou perd le réseau. Chaque photo est d'abord gardée sur son téléphone, puis envoyée à l'album une fois que la connexion le permet. Si le réseau tombe, l'écran indique combien de photos attendent et elles partent toutes seules au retour du réseau. Si l'invité ferme la page avant la fin, il retrouve ses photos en rouvrant la page (en scannant de nouveau le QR code ou par son lien personnel) : elles repartent sans qu'il ait rien à refaire. Une photo n'est jamais enregistrée deux fois, même si la connexion a coupé juste après son envoi. Pendant l'envoi, l'écran du téléphone reste allumé.
+
+Par défaut, chaque photo est allégée avant l'envoi (environ 1 Mo), ce qui suffit pour un tirage 20 × 30. Pour un événement où les photos serviront à de grands tirages, Franck peut cocher « Photos en haute qualité » dans la fiche de l'événement : les photos gardent presque toute la finesse de celles du téléphone (environ 3 Mo). La contrepartie : des envois plus longs quand le réseau est faible, trois fois plus de place occupée sur le serveur, et un album téléchargeable en une seule archive jusqu'à 1 000 à 1 300 photos environ (au-delà, l'archive ne peut plus être créée).
 
 Une limite reste vraie : page fermée, rien ne part. L'invité doit rouvrir la page pour que ses photos en attente repartent.
 
