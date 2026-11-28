@@ -70,7 +70,7 @@ db()->prepare('INSERT INTO guests (event_id, token_hash, name, email, link_token
     ->execute([$eventId, hash('sha256', $token), $name, $hasEmail ? $email : null, $hasEmail ? $token : null]);
 
 if ($hasEmail) {
-    if (!send_mail($email, welcome_mail($event, $name, $token))) {
+    if (!send_mail($email, welcome_mail($event, $name, $token), null, (int) $eventId, 'welcome')) {
         error_log("OuiSnap : échec de l'envoi du message de bienvenue à $email");
     }
 }

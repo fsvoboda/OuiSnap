@@ -51,7 +51,9 @@ $sent = send_mail(
         'note' => null,
         'footer' => 'Message envoyé depuis le formulaire de la page OuiSnap.',
     ],
-    $email
+    $email,
+    null,
+    'contact'
 );
 if (!$sent) {
     error_log("OuiSnap : demande de $email enregistrée, mais l'e-mail n'a pas pu être envoyé.");

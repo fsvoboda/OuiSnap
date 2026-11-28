@@ -245,6 +245,7 @@ Chaque page est un dossier de [`../src/app/`](../src/app/). Les paramètres sont
 | `EventForm` | `src/components/admin/event-form.tsx` | Création et modification d'un événement ; propose la révélation (lendemain 12h00) et la clôture (deux semaines après le début) ; champ « Suppression » borné entre la clôture et six mois après (`sixMonthsLater`) |
 | `EventLinks`, `QrCase`, `CopyRow` | `src/components/admin/event-links.tsx` | Bloc « QR code et liens ». `EventLinks` affiche deux cases `QrCase` côte à côte (invités, puis organisateurs si l'événement a une clé d'album) puis deux lignes `CopyRow`. Chaque `QrCase` montre l'image du QR code (`imageQr`, avec le bandeau « ALBUM PRIVÉ » pour la case privée), un bouton PDF (« Préparation… » pendant la création, message d'erreur si elle échoue) et un lien de téléchargement du code seul (`ouisnap-qr-<code>.png`, `ouisnap-qr-organisateurs-<code>.png`). `CopyRow` : lien sélectionnable, bouton de copie et bouton qui l'ouvre dans un nouvel onglet (`target="_blank"`, `rel="noopener noreferrer"`). Le PDF et l'image se fabriquent dans le navigateur (voir [5.9](#59-cartes-imprimables)). |
 | `AlbumView` | `src/components/admin/album-view.tsx` | Toutes les photos d'un album pour l'administrateur, avec suppression. Ouvrir une photo ajoute une étape à l'historique du navigateur (`pushState`), pour que le retour arrière ramène à la galerie au lieu de quitter l'administration |
+| `MailLog` | `src/components/admin/mail-log.tsx` | Page « E-mails envoyés » (vue « mails » d'`AdminApp`) : les 500 derniers envois et les blocs « En attente » et « Abandonnés », filtre par événement. Ouverte par le bouton près du titre « Événements » ou par « Voir les e-mails » de `StatusBubble` |
 | `PasswordReset` | `src/components/admin/password-reset.tsx` | Choix d'un nouveau mot de passe depuis le lien reçu |
 | `PhotoImage`, `LazyThumb`, `ZoomablePhoto` | `src/components/photo-view.tsx` | Chargement d'une photo protégée, vignette chargée à l'approche de l'écran, photo agrandie avec zoom (double appui ou double clic pour revenir au zoom initial) et, sans zoom, balayage horizontal vers la photo suivante ou précédente (prop `onSwipe`, utilisée par l'administration et l'album des organisateurs) |
 | `QrCard`, `QrFullScreen` | `src/components/qr-card.tsx` | QR code en vignette et en plein écran |
@@ -521,7 +522,7 @@ Codes d'erreur communs :
 
 ### 6.2 Endpoints
 
-23 endpoints (plus `retention.php`, qui n'en est pas un : il est inclus par `cron.php` et interdit d'accès web). « Jeton » : champ `token` contenant le jeton de l'invité. « Clé » : champ `token` contenant la clé de l'album. « Session admin » : cookie `ouisnap_admin`.
+24 endpoints (plus `retention.php`, qui n'en est pas un : il est inclus par `cron.php` et interdit d'accès web). « Jeton » : champ `token` contenant le jeton de l'invité. « Clé » : champ `token` contenant la clé de l'album. « Session admin » : cookie `ouisnap_admin`.
 
 #### Invités
 
@@ -570,6 +571,7 @@ Les quatre passent par `current_album()` : 404 `album` si la clé est inconnue, 
 | `admin-forgot.php` | Envoyer le lien de réinitialisation | Public | aucune | `sentTo` (adresses masquées) | 503 `config`, 429 `locked`, 500 `mail` |
 | `admin-reset.php` | Vérifier le lien, ou choisir le nouveau mot de passe | Jeton du lien | `token` seul (vérification) ; ou `token`, `password`, `confirm` | `ok` | 410 `link`, 422 `invalid` |
 | `admin-events.php` | Lister les événements avec leurs compteurs, et donner l'état de l'envoi des e-mails | Session admin | aucune | `events` (voir `admin_event_payload()`), `status` (voir ci-dessous) | — |
+| `admin-mails.php` | Lister le journal des e-mails envoyés (500 derniers) et les messages en file d'attente, avec un filtre par événement ; listes vides si la table `mail_log` manque | Session admin ; POST | `eventId` (facultatif) | `mails` (`id`, `at`, `kind`, `recipients`, `subject`, `ok`, `eventId`, `eventTitle`), `queue` (`kind`, `eventId`, `eventTitle`, `attempts`, `lastAttemptAt`, `abandonedAt`, `createdAt`) | — |
 | `admin-event-save.php` | Créer (sans `id`) ou modifier (avec `id`) un événement | Session admin | `id`, `title`, `kind`, `organizerName`, `organizerEmail`, `startsAt`, `revealAt`, `closesAt`, `deleteAt` (facultatif), `maxGuests`, `maxPhotos`, `highQuality` (`'1'` = coché) | `event` | 422 `invalid`, 404 `event` |
 | `admin-event-delete.php` | Supprimer un événement, ses invités, ses photos et son QR code (par `delete_event()`, comme la suppression automatique) | Session admin | `id` | `ok` | 404 `event`, 500 `server` (fichiers ou lignes non supprimés : l'album est conservé) |
 | `admin-event-qr.php` | Déposer l'image du QR code d'un événement | Session admin | `id`, fichier `qr` (PNG, 512 Ko au plus) | `ok` | 404 `event`, 400 `upload`, 415 `format`, 500 `server` |
@@ -868,6 +870,22 @@ Une ligne par message à envoyer. Le corps n'est pas gardé : il est reconstruit
 
 Un message est « en attente » tant que `sent_at` et `abandoned_at` sont nuls. Clé unique `mail_queue_message (event_id, kind, recipient)` : un même message ne peut être mis en file qu'une fois. Index `mail_queue_guest (guest_id)` et `mail_queue_pending (sent_at, abandoned_at)`. Les lignes disparaissent avec l'événement ou l'invité (cascade) ; aucune purge automatique sinon.
 
+#### `mail_log` — journal des e-mails envoyés
+
+Une ligne par appel de `send_mail()`, envoi réussi ou non. Le corps n'est pas gardé. Écrit par `log_mail()` (mail.php), lu par `admin-mails.php`.
+
+| Colonne | Type | Rôle |
+|---|---|---|
+| `id` | INT, clé primaire | Identifiant |
+| `event_id` | INT, nul possible, clé étrangère vers `events`, cascade | Album concerné ; nul pour les messages sans album (contact, mot de passe oublié) |
+| `kind` | VARCHAR(32) | Nature : `welcome`, `open_organizer`, `reveal_guest`, `reveal_organizer`, `delete_organizer`, `delete_admin`, `contact`, `admin_reset`, ou `other` |
+| `recipients` | VARCHAR(1000) | Destinataire(s), tels qu'envoyés |
+| `subject` | VARCHAR(255) | Objet du message |
+| `ok` | TINYINT(1) | 1 : remis à l'hébergeur de messagerie, 0 : échec |
+| `created_at` | DATETIME (UTC) | Date de l'envoi |
+
+Index sur `created_at` et sur `event_id`. Conservation : voir [8.5](#85-conservation-et-suppression-automatique).
+
 #### `waitlist` — ancienne liste d'attente
 
 `id`, `email` (unique), `created_at`. Créée par la première migration pour la page vitrine d'origine. Plus aucun code ne la lit ni ne l'écrit.
@@ -901,6 +919,7 @@ Fichiers de [`../database/`](../database/), appliqués dans l'ordre de leur nom.
 | `017_auto_delete.sql` | `events.delete_at` et `events.delete_warned_at` (DATETIME nuls, après `closes_at`). Une seule instruction `ALTER TABLE … ADD COLUMN` pour les deux. **Doit passer avant le déploiement** : le nouveau `admin-event-save.php` écrit `delete_at` à chaque enregistrement d'événement (voir [13.1](#131-procédure)). |
 | `018_photo_late.sql` | `photos.late_taken_at` (DATETIME nul, après `client_id`). Une seule instruction `ALTER TABLE … ADD COLUMN`. **Doit passer avant le déploiement** : le nouveau `upload.php` nomme la colonne dans son `INSERT` (voir [13.1](#131-procédure)). |
 | `019_high_quality.sql` | `events.high_quality` (TINYINT(1) NOT NULL DEFAULT 0, après `max_photos_per_guest`). Une seule instruction `ALTER TABLE … ADD COLUMN`. **Doit passer avant le déploiement** : le nouveau `admin-event-save.php` écrit la colonne et `join.php` la lit ; sans elle, la création d'un événement et l'entrée d'un invité échoueraient (500). L'ancien code nomme ses colonnes et l'ignore. Retour arrière : redéployer le commit précédent ; la colonne reste, sans effet. |
+| `020_mail_log.sql` | Table `mail_log` (journal des e-mails envoyés, clé étrangère vers `events` en cascade). **Peut passer avant le déploiement** : table neuve que l'ancien code ignore. Si le nouveau code tourne sans elle, les envois continuent (`log_mail()` attrape l'erreur et la note dans le journal du serveur), mais la page « E-mails envoyés » est vide. Retour arrière : redéployer le commit précédent ; la table reste, sans effet. |
 
 Les migrations 002, 003 et 005 contiennent des données de démonstration. Sur une base neuve, elles créent un événement `DEMO2026` en production : le supprimer depuis l'administration s'il n'est pas voulu.
 
@@ -997,12 +1016,13 @@ La politique de confidentialité promet la suppression des albums six mois aprè
 
 **Mise en file du préavis (`queue_due_delete_warnings()`, `mail.php`).** Sans adresse d'administrateur (`admin_emails()` vide), ne fait rien. Sinon, pour chaque événement avec clôture et `delete_warned_at` nul dont la période de préavis est ouverte (`now >= échéance − 30 jours`, donc aussi pour un album déjà échu), `claim_event_mails($event, 'delete_warned_at', …)` écrit la date et, dans la même transaction, supprime les restes non envoyés d'une mise en file précédente (`clear_delete_warning_mails($id, true)`), met en file un message `delete_organizer` si l'événement a une adresse d'organisateurs (`queue_organizer_mail($id, $kind)`, destinataire 0) et un `delete_admin` par adresse de l'administrateur (destinataire = rang de l'adresse, à partir de 1). La clé unique `(event_id, kind, recipient)` empêche le doublon.
 
-**Passage de la tâche (`run_retention()`, `retention.php`).** Sort tout de suite hors ligne de commande (`PHP_SAPI !== 'cli'`) en écrivant dans le journal. Sans adresse d'administrateur, ne garde que la suppression des demandes. Sinon, quatre étapes dans cet ordre, chacune dans son `try/catch (Throwable)` (transaction annulée, ligne dans le journal, les autres étapes continuent) :
+**Passage de la tâche (`run_retention()`, `retention.php`).** Sort tout de suite hors ligne de commande (`PHP_SAPI !== 'cli'`) en écrivant dans le journal. Sans adresse d'administrateur, ne garde que la suppression des demandes et celle du journal des e-mails. Sinon, cinq étapes dans cet ordre, chacune dans son `try/catch (Throwable)` (transaction annulée, ligne dans le journal, les autres étapes continuent) :
 
 1. `reset_unsent_delete_warnings()` : pour chaque événement avec clôture et `delete_warned_at` non nul, si cette date a plus de 24 h, qu'il existe encore une échéance, qu'il n'y a pas de preuve (`proof` nul) et qu'aucun message de préavis n'est encore en attente d'essai (`sent_at` et `abandoned_at` nuls), alors, dans une transaction, `delete_warned_at` est remis à nul et les lignes non envoyées sont supprimées (les envoyées sont gardées : leur destinataire n'est pas prévenu deux fois). Une ligne est écrite dans le journal.
 2. `queue_due_delete_warnings()` : voir ci-dessus. Elle remet donc en file, dans le même passage, ce que l'étape 1 vient de libérer.
 3. `delete_due_events()` : voir ci-dessous. Si elle va au bout, `retention_last_run` est écrit.
 4. `delete_old_requests()` : `DELETE FROM requests WHERE created_at < maintenant − 3 ans` (UTC) ; `created_at` est la seule date de la table. Le nombre de lignes supprimées est écrit dans le journal.
+5. `delete_old_mail_log()` : `DELETE FROM mail_log WHERE event_id IS NULL AND created_at < maintenant − 6 mois` (UTC). Les lignes d'un album partent avec lui (cascade) ; seules celles sans album sont purgées ici. Le nombre de lignes supprimées est écrit dans le journal.
 
 Puis `cron.php` appelle `send_due_mails(500, 600.0)` : les préavis mis en file partent dans la foulée.
 
@@ -1024,7 +1044,9 @@ Tout est dans [`../public/api/mail.php`](../public/api/mail.php).
 
 ### 9.1 Mécanisme d'envoi
 
-`send_mail($to, $mail, $replyTo)` :
+`send_mail($to, $mail, $replyTo, $eventId, $kind)` enveloppe chaque envoi : elle appelle `deliver_mail($to, $mail, $replyTo)`, qui fait l'envoi décrit ci-dessous, puis `log_mail()`, qui écrit la ligne de `mail_log` ([7.2](#72-tables)). Une erreur d'écriture dans le journal est seulement notée dans le journal du serveur : elle ne fait jamais échouer un envoi. `$kind` vaut `other` par défaut ; `$eventId` est nul pour les messages sans album.
+
+L'envoi lui-même (`deliver_mail()`) :
 
 - Production : fonction `mail()` de PHP. Expéditeur `OuiSnap <mail_from>`, adresse d'enveloppe forcée par l'option `-f`. Le message est en `multipart/alternative` : une version texte et une version HTML, encodées en base64. L'objet est encodé pour les accents.
 - Si `mail_from` est vide, rien ne part et une ligne est écrite dans le journal du serveur.
@@ -1142,7 +1164,7 @@ Cas d'abandon immédiat de `queued_mail` : événement supprimé ; album clôtur
 
 ### 9.5 Tâche planifiée
 
-`cron.php` ne renvoie rien et n'a pas de protection : l'appeler ne fait qu'envoyer ce qui devait partir (et noter le passage). Il s'exécute dans deux modes, détectés par `PHP_SAPI === 'cli'`. **Seul le mode `cli` applique les durées de conservation** (suppression des albums et des demandes, [8.5](#85-conservation-et-suppression-automatique)) : un appel web ne supprime jamais rien.
+`cron.php` ne renvoie rien et n'a pas de protection : l'appeler ne fait qu'envoyer ce qui devait partir (et noter le passage). Il s'exécute dans deux modes, détectés par `PHP_SAPI === 'cli'`. **Seul le mode `cli` applique les durées de conservation** (suppression des albums, des demandes et du journal des e-mails, [8.5](#85-conservation-et-suppression-automatique)) : un appel web ne supprime jamais rien.
 
 | Mode | Qui l'a lancé | `cron_last_mode` | Bornes de `send_due_mails` | Particularité |
 |---|---|---|---|---|
@@ -1423,6 +1445,7 @@ Deux points à savoir :
 **Cas de `018_photo_late.sql` (photos prises avant la révélation).** Elle ajoute `photos.late_taken_at`. **Elle passe avant le déploiement** : le nouveau `upload.php` nomme la colonne dans son `INSERT`, et sans elle tout envoi de photo échoue en 500, avant comme après la révélation. L'ordre n'est pas négociable. L'ancien code, lui, nomme ses colonnes et ignore celle-ci : la migration en avance ne le gêne pas. Retour arrière : redéployer le commit précédent ; la colonne reste, sans effet. Seul effet de bord : une page de la nouvelle version déjà chargée, avec des photos en attente après la révélation, recevrait de nouveau `closed` et les marquerait `late`, donc ne les renverrait plus ; elles restent 7 jours sur le téléphone, mais il faudrait vider `reason` à la main pour qu'elles repartent.
 
 **Cas de `019_high_quality.sql` (photos en haute qualité).** Elle ajoute `events.high_quality` (0 par défaut). **Elle passe avant le déploiement** : le nouveau `join.php` nomme la colonne dans son `SELECT`, et sans elle aucun invité ne pourrait rejoindre un album (500) ; le nouveau `admin-event-save.php` l'écrit à chaque enregistrement d'événement. L'ancien code nomme ses colonnes et l'ignore : la migration en avance ne le gêne pas. Retour arrière : redéployer le commit précédent ; la colonne reste, sans effet, et les photos repassent en qualité standard.
+**Cas de `020_mail_log.sql` (journal des e-mails).** Elle crée une table neuve que l'ancien code ignore : elle peut passer avant le déploiement. Si le nouveau code tourne sans elle, les envois continuent (`log_mail()` attrape l'erreur et la note dans le journal du serveur), mais la page « E-mails envoyés » et les listes de `admin-mails.php` sont vides. Retour arrière : redéployer le commit précédent ; la table reste, sans effet.
 
 **Exception : la toute première installation.** Le script de migration lit les accès MySQL dans le `api/config.php` présent sur le serveur. Sur un hébergement vide, il faut donc déployer une première fois, puis migrer.
 

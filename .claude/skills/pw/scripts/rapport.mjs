@@ -1,6 +1,6 @@
 // Bilan des tests Playwright de OuiSnap : fabrique .playwright-mcp/rapport-pw.html à partir de resultats.json.
 // Chaque script de test enregistre son résultat dans .playwright-mcp/dernier-<test>.json (avec date et heures). Ensuite :
-//   node .claude/skills/pw/scripts/rapport.mjs ajouter <mariage|mot-de-passe|types|reprise|qualite|organisateurs>   ajoute ce passage à l'historique
+//   node .claude/skills/pw/scripts/rapport.mjs ajouter <mariage|mot-de-passe|types|reprise|qualite|organisateurs|emails>   ajoute ce passage à l'historique
 //   node .claude/skills/pw/scripts/rapport.mjs                                        régénère seulement la page
 // La sortie donne le verdict et la liste des captures à publier avec la page.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -166,6 +166,26 @@ const TESTS = [
       ["organisateurs-2-reaffichage.png", "Fiche rouverte : adresses nettoyées"],
       ["organisateurs-3-adresse-invalide.png", "Adresse invalide refusée"],
       ["organisateurs-4-six-adresses.png", "Six adresses refusées"],
+    ],
+  },
+  {
+    id: "emails",
+    name: "Journal des e-mails envoyés",
+    script: "e2e-emails.js",
+    summary:
+      "Page d'administration « E-mails envoyés » : un événement à deux organisateurs, un invité qui laisse son e-mail, le message d'ouverture et un « mot de passe oublié » apparaissent chacun avec le bon type, le bon événement, les bons destinataires et l'état « Envoyé ». Le filtre par événement, le lien de la bulle d'état, le bouton retour, l'affichage en largeur téléphone (390 px, sans défilement horizontal) et la disparition des lignes de l'événement à sa suppression sont vérifiés.",
+    limits: [
+      "En local, aucun e-mail ne part : l'état « Envoyé » signifie écrit dans .local/mails.log. Le cas « Échec » et les blocs « En attente » / « Abandonnés » ne sont pas rejoués.",
+      "Les types révélation, suppression à venir et formulaire de contact ne sont pas déclenchés ici.",
+      "MySQL (production) n'est pas couvert : le test tourne sur SQLite.",
+    ],
+    expected: [
+      { pattern: /401 \(Unauthorized\)/, why: "la page admin vérifie s'il existe une session avant la connexion" },
+    ],
+    shots: [
+      ["emails-1-journal.png", "Journal : tous les messages"],
+      ["emails-2-filtre.png", "Filtre sur l'événement de test"],
+      ["emails-3-telephone.png", "Largeur téléphone (390 px)"],
     ],
   },
 ];

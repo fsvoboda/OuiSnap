@@ -19,8 +19,9 @@ Franck est photographe, pas développeur. Lui rendre compte en termes de ce que 
 | `reprise` | `scripts/e2e-reprise.js` | Reprise de l'envoi des photos d'un invité : photos gardées sur le téléphone, reprise à la réouverture, anti-doublon du serveur, limite, album dévoilé (les photos prises avant la révélation partent encore) |
 | `qualite` | `scripts/e2e-qualite.js` | Réglage « Photos en haute qualité » : décoché par défaut, enregistré, transmis à l'invité, photo importée à 2560 px en standard et 4096 px en haute qualité |
 | `organisateurs` | `scripts/e2e-organisateurs.js` | Plusieurs adresses pour les organisateurs (point-virgule) : nettoyage et réaffichage, adresse invalide nommée, plafond de 5, adresse seule, message d'ouverture « À : a, b » dans mails.log |
+| `emails` | `scripts/e2e-emails.js` | Page « E-mails envoyés » de l'admin : bienvenue, ouverture (deux organisateurs), mot de passe oublié, filtre par événement, lien de la bulle, retour, largeur 390 px, suppression en cascade. Demande un lien « mot de passe oublié » : lancer `base-locale.sh mdp` avant ET après, comme pour `mot-de-passe` |
 
-Sans précision de Franck, jouer les six. S'il en nomme un, ne jouer que celui-là : le bilan garde le dernier résultat des autres.
+Sans précision de Franck, jouer les sept. S'il en nomme un, ne jouer que celui-là : le bilan garde le dernier résultat des autres.
 
 ## Déroulé d'un passage
 
@@ -38,10 +39,10 @@ Si la commande répond ARRÊT, lancer `npm run local` en arrière-plan, attendre
 
 Charger les outils du MCP Playwright (`mcp__playwright__browser_run_code_unsafe` et `mcp__playwright__browser_close`), puis pour chaque test :
 
-1. Pour `mot-de-passe` seulement, avant : `bash .claude/skills/pw/scripts/base-locale.sh mdp`. Ce test change le mot de passe local et épuise le plafond de trois demandes par heure ; sans remise à zéro, il échoue au deuxième passage.
+1. Pour `mot-de-passe` et `emails`, avant : `bash .claude/skills/pw/scripts/base-locale.sh mdp`. Ce test change le mot de passe local et épuise le plafond de trois demandes par heure ; sans remise à zéro, il échoue au deuxième passage.
 2. Appeler `mcp__playwright__browser_run_code_unsafe` avec le seul paramètre `filename`, par exemple `.claude/skills/pw/scripts/e2e-mariage.js`. Un test dure 10 à 30 secondes.
 3. Appeler `mcp__playwright__browser_close`.
-4. Pour `mot-de-passe` seulement, après, même en cas d'échec : la même commande `mdp`, pour rendre à Franck un admin local qui s'ouvre avec « admin ».
+4. Pour `mot-de-passe` et `emails`, après, même en cas d'échec : la même commande `mdp`, pour rendre à Franck un admin local qui s'ouvre avec « admin ».
 
 Chaque script enregistre lui-même son résultat complet, avec la date et les heures, dans `.playwright-mcp/dernier-<test>.json`, et ne renvoie qu'un résumé : `ok`, nombre d'étapes et de contrôles, `constats`, `error`, `enregistre`. Ne rien recopier à la main : le fichier fait foi. Si `enregistre` commence par « ÉCHEC », le résultat n'est pas sur le disque ; le dire, et ne pas l'ajouter au bilan.
 
@@ -101,7 +102,7 @@ Prendre `scripts/e2e-mariage.js` pour modèle : ses sélecteurs sont éprouvés.
 
 - Un script est une fonction `async (page) => { … }` jouée dans le serveur Playwright : pas de `require`, pas d'accès aux fichiers. Tout passe par `page` et `page.context()`.
 - Le scénario remplit `log` : une ligne `N. Titre` par étape, puis `  ✓ texte` par contrôle réussi (deux espaces, coche). Un constat qui ne doit pas arrêter le test s'écrit `  ✗ texte`. Le bilan s'appuie sur cette forme.
-- La fin du fichier (bloc « Enregistrement du résultat ») est commune aux six scripts : la recopier telle quelle dans un nouveau test, en changeant seulement son identifiant.
+- La fin du fichier (bloc « Enregistrement du résultat ») est commune aux sept scripts : la recopier telle quelle dans un nouveau test, en changeant seulement son identifiant.
 - Il n'y a pas de webcam : la caméra est remplacée par un flux vidéo synthétique (`addInitScript` sur `getUserMedia`). Pour dévoiler un album sans attendre le lendemain, l'admin avance la date de révélation.
 - Les captures vont dans `.playwright-mcp/e2e/`. Celles de l'admin se prennent sans `fullPage`.
 - Pour un nouveau test, l'ajouter au tableau `TESTS` de `scripts/rapport.mjs` (nom, résumé, limites, captures avec leur légende), et à la table en tête de ce fichier.

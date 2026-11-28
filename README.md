@@ -80,7 +80,7 @@ Après la révélation, les organisateurs posent ou retirent un coup de cœur su
 
 ### Ce que voit et peut faire l'administrateur
 
-Il voit tous les événements (état, dates, nombre de photographes, de photos et leur poids, adresses e-mail recueillies). Il voit toutes les photos à tout moment, même avant la révélation et après la clôture, rangées par photographe, avec les coups de cœur. Il peut supprimer une photo, même après la révélation, ou un événement entier.
+Il voit tous les événements (état, dates, nombre de photographes, de photos et leur poids, adresses e-mail recueillies). Il voit toutes les photos à tout moment, même avant la révélation et après la clôture, rangées par photographe, avec les coups de cœur. Il peut supprimer une photo, même après la révélation, ou un événement entier. Il ouvre la page « E-mails envoyés » (bouton près du titre « Événements », ou « Voir les e-mails » dans la bulle d'état) pour voir chaque e-mail envoyé par le site, avec son destinataire et s'il est bien parti, ainsi que ceux qui attendent encore dans la file.
 
 En haut de l'administration, il voit la version du site en ligne : son numéro et la date de sa mise en ligne.
 
@@ -148,6 +148,7 @@ La politique de confidentialité promet la suppression des albums au plus tard s
 - **Si Franck change une date ou l'adresse des organisateurs**, l'avertissement est refait quand c'est nécessaire (échéance avancée ou lointaine, nouvelle adresse), et les sept jours repartent de son envoi.
 - **Ce que voit Franck.** Sur la carte de chaque événement, la ligne « Suppression des photos » donne la date et l'état de l'avertissement. Au-dessus de la liste, l'administration indique quand les suppressions ont été examinées pour la dernière fois et quelle est la dernière suppression automatique.
 - **Demandes de la vitrine.** Elles sont supprimées trois ans après leur réception.
+- **Journal des e-mails.** Chaque e-mail envoyé est noté dans la page « E-mails envoyés » (destinataire, objet, envoyé ou échec, jamais le contenu). Il part avec son album ; les messages sans album (formulaire de contact, mot de passe oublié) sont supprimés six mois après leur envoi. Le journal commence le 28 novembre 2026.
 - **Qui fait ce travail.** La tâche planifiée de l'hébergeur, lancée par l'hébergeur lui-même, et elle seule : une visite du site ne supprime jamais rien. Si l'hébergeur ne la lance pas, rien n'est supprimé et l'administration le dit en rouge.
 
 ### Mentions légales et confidentialité

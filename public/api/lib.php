@@ -674,7 +674,7 @@ function delete_event(array $event): bool
         @unlink(qr_path($code));
     }
 
-    // Lignes : toutes ou aucune. Les e-mails en file partent avec l'événement et ses invités (clés étrangères en cascade).
+    // Lignes : toutes ou aucune. Les e-mails en file et ceux du journal des envois (mail_log) partent avec l'événement (clés étrangères en cascade).
     $pdo = db();
     try {
         $pdo->beginTransaction();

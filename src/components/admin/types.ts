@@ -42,6 +42,29 @@ export type AdminStatus = {
   retentionAge?: number | null; // secondes écoulées depuis, à l'horloge du serveur
 };
 
+// Un e-mail du journal des envois (page « E-mails envoyés »).
+export type MailLogEntry = {
+  id: number;
+  at: string | null; // ISO 8601, UTC
+  kind: string; // welcome, open_organizer, reveal_guest, reveal_organizer, delete_organizer, delete_admin, contact, admin_reset
+  recipients: string;
+  subject: string;
+  ok: boolean;
+  eventId: number | null;
+  eventTitle: string | null;
+};
+
+// Un e-mail de la file d'attente qui n'est pas encore parti : nouvel essai prévu, ou abandonné.
+export type MailQueueEntry = {
+  kind: string;
+  eventId: number;
+  eventTitle: string | null;
+  attempts: number;
+  lastAttemptAt: string | null;
+  abandonedAt: string | null;
+  createdAt: string | null;
+};
+
 export const inputClass =
   "h-12 w-full rounded-xl border border-creme/25 bg-sapin-950/60 px-4 text-base text-creme placeholder:text-brume/60 focus:border-or-clair focus:outline-none";
 

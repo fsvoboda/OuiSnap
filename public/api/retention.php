@@ -23,11 +23,15 @@ function run_retention(): void
         'avertissements de suppression' => 'queue_due_delete_warnings',
         'suppression automatique des albums' => 'delete_due_events',
         'suppression des anciennes demandes' => 'delete_old_requests',
+        'purge du journal des e-mails' => 'delete_old_mail_log',
     ];
     // L'administrateur doit être prévenu avant toute suppression : sans adresse, aucun album n'est annoncé ni supprimé.
     if (admin_emails() === []) {
         error_log("OuiSnap : aucune adresse d'administrateur configurée (admin_emails), aucune suppression automatique d'album.");
-        $steps = ['suppression des anciennes demandes' => 'delete_old_requests'];
+        $steps = [
+            'suppression des anciennes demandes' => 'delete_old_requests',
+            'purge du journal des e-mails' => 'delete_old_mail_log',
+        ];
     }
     foreach ($steps as $label => $step) {
         try {
@@ -213,5 +217,17 @@ function delete_old_requests(): void
     $delete->execute([$limit]);
     if ($delete->rowCount() > 0) {
         error_log('OuiSnap : ' . $delete->rowCount() . ' demande(s) de la vitrine de plus de trois ans supprimée(s).');
+    }
+}
+
+// Journal des e-mails : les lignes d'un album partent avec lui (clé étrangère en cascade). Celles qui n'ont pas
+// d'album (formulaire de contact, mot de passe oublié) sont supprimées six mois après l'envoi.
+function delete_old_mail_log(): void
+{
+    $limit = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('-6 months')->format('Y-m-d H:i:s');
+    $delete = db()->prepare('DELETE FROM mail_log WHERE event_id IS NULL AND created_at < ?');
+    $delete->execute([$limit]);
+    if ($delete->rowCount() > 0) {
+        error_log('OuiSnap : ' . $delete->rowCount() . " ligne(s) du journal des e-mails de plus de six mois supprimée(s).");
     }
 }

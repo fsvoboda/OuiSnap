@@ -434,7 +434,36 @@ function mail_html(array $mail): string
 
 // $replyTo : adresse à laquelle répondre, quand ce n'est pas celle de OuiSnap. Un message peut aussi la porter
 // lui-même (clé reply_to), pour ceux qui partent de la file d'attente.
-function send_mail(string $to, array $mail, ?string $replyTo = null): bool
+// $eventId et $kind servent au journal des envois (table mail_log), consulté dans l'administration.
+function send_mail(string $to, array $mail, ?string $replyTo = null, ?int $eventId = null, string $kind = 'other'): bool
+{
+    $ok = deliver_mail($to, $mail, $replyTo);
+    log_mail($to, $mail, $ok, $eventId, $kind);
+    return $ok;
+}
+
+// Note l'envoi dans le journal. Il ne doit jamais empêcher ni faire échouer un envoi : toute erreur
+// (table absente tant que la migration n'est pas passée, base occupée) est seulement notée dans le journal du serveur.
+function log_mail(string $to, array $mail, bool $ok, ?int $eventId, string $kind): void
+{
+    try {
+        db()->prepare(
+            'INSERT INTO mail_log (event_id, kind, recipients, subject, ok, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $eventId !== null && $eventId > 0 ? $eventId : null,
+            mb_substr($kind, 0, 32),
+            mb_substr($to, 0, 1000),
+            mb_substr((string) ($mail['subject'] ?? ''), 0, 255),
+            $ok ? 1 : 0,
+            gmdate('Y-m-d H:i:s'),
+        ]);
+    } catch (Throwable $e) {
+        error_log("OuiSnap : e-mail non noté dans le journal des envois : " . $e->getMessage());
+    }
+}
+
+// Envoi proprement dit : true si le message est parti (ou, en local, écrit dans le fichier de test).
+function deliver_mail(string $to, array $mail, ?string $replyTo = null): bool
 {
     $config = config();
     $text = mail_text($mail);
@@ -787,7 +816,7 @@ function flush_mail_queue(int $limit = 20, float $seconds = 8.0): void
                 abandon_queued_mail($id, $result[1]);
                 continue;
             }
-            if (send_mail($result[1], $result[2])) {
+            if (send_mail($result[1], $result[2], null, (int) $row['event_id'], (string) $row['kind'])) {
                 db()->prepare('UPDATE mail_queue SET sent_at = ? WHERE id = ?')->execute([$date(time()), $id]);
                 continue;
             }

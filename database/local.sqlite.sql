@@ -109,3 +109,17 @@ CREATE TABLE IF NOT EXISTS mail_queue (
 
 CREATE INDEX IF NOT EXISTS mail_queue_guest ON mail_queue (guest_id);
 CREATE INDEX IF NOT EXISTS mail_queue_pending ON mail_queue (sent_at, abandoned_at);
+
+-- Journal des e-mails envoyés (voir database/020_mail_log.sql).
+CREATE TABLE IF NOT EXISTS mail_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_id INTEGER NULL REFERENCES events (id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  recipients TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  ok INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS mail_log_time ON mail_log (created_at);
+CREATE INDEX IF NOT EXISTS mail_log_event ON mail_log (event_id);

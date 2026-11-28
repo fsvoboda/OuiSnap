@@ -96,6 +96,11 @@ export default function Confidentialite() {
             étant prévenus par e-mail trente jours avant ; elle peut être retardée de quelques jours
             pour respecter ce préavis.
           </li>
+          <li>
+            Journal des e-mails envoyés par le site (date, destinataires, sujet, sans le contenu) :
+            effacé avec l&apos;album ; pour les messages sans album (formulaire de contact, lien de
+            connexion de l&apos;administration), six mois après leur envoi.
+          </li>
           <li>Demandes reçues par le formulaire : trois ans après leur réception.</li>
           <li>
             Pièces comptables liées à une prestation : dix ans, comme l&apos;exige la loi.

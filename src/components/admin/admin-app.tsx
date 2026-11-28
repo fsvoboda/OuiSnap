@@ -1,6 +1,6 @@
 "use client";
 
-import { Images, Info, PencilSimple, Plus, QrCode, SignOut, Trash, Warning } from "@phosphor-icons/react";
+import { EnvelopeSimple, Images, Info, PencilSimple, Plus, QrCode, SignOut, Trash, Warning } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { api, ApiError } from "@/lib/api";
@@ -9,13 +9,15 @@ import { uploadEventQr } from "@/lib/qr";
 import { AlbumView } from "./album-view";
 import { EventForm } from "./event-form";
 import { EventLinks } from "./event-links";
+import { MailLog } from "./mail-log";
 import { PasswordReset } from "./password-reset";
 import { buttonClass, formatDate, formatDay, inputClass, type AdminEvent, type AdminStatus } from "./types";
 
 type View =
   | { kind: "list" }
   | { kind: "form"; event: AdminEvent | null }
-  | { kind: "album"; event: AdminEvent };
+  | { kind: "album"; event: AdminEvent }
+  | { kind: "mails" };
 
 function stateLabel(event: AdminEvent) {
   if (event.expired) return "Clôturé";
@@ -55,7 +57,7 @@ function statusAlerts(status: AdminStatus) {
 }
 
 // Passage de la tâche planifiée (attendue chaque heure), e-mails restés en file, suppressions.
-function MailStatus({ status }: { status: AdminStatus }) {
+function MailStatus({ status, onShowMails }: { status: AdminStatus; onShowMails: () => void }) {
   const late = status.cronAge === null || status.cronAge > 2 * 3600;
   const plural = (count: number) => (count > 1 ? "s" : "");
   return (
@@ -102,13 +104,21 @@ function MailStatus({ status }: { status: AdminStatus }) {
           {formatDay(status.autoDeleteLastAt)}.
         </p>
       )}
+      <button
+        type="button"
+        onClick={onShowMails}
+        className="mt-1 flex items-center gap-2 self-start text-or-clair underline underline-offset-4"
+      >
+        <EnvelopeSimple size={16} />
+        Voir les e-mails
+      </button>
     </div>
   );
 }
 
 // Bulle d'info à côté du titre : l'état tient en un pictogramme, le détail s'ouvre au clic
 // ou au toucher (le survol seul ne marcherait pas sur un téléphone).
-function StatusBubble({ status }: { status: AdminStatus }) {
+function StatusBubble({ status, onShowMails }: { status: AdminStatus; onShowMails: () => void }) {
   const [open, setOpen] = useState(false);
   const alert = statusAlerts(status);
 
@@ -152,7 +162,13 @@ function StatusBubble({ status }: { status: AdminStatus }) {
             role="status"
             className="absolute left-0 top-full z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-creme/20 bg-sapin-800 p-4 shadow-xl"
           >
-            <MailStatus status={status} />
+            <MailStatus
+              status={status}
+              onShowMails={() => {
+                setOpen(false);
+                onShowMails();
+              }}
+            />
           </div>
         </>
       )}
@@ -376,21 +392,35 @@ export function AdminApp() {
         />
       )}
 
+      {view.kind === "mails" && (
+        <MailLog events={events} onBack={() => setView({ kind: "list" })} onExpired={load} />
+      )}
+
       {view.kind === "list" && (
         <main className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="relative flex items-center gap-3">
               <h1 className="font-serif text-4xl">Événements</h1>
-              {status && <StatusBubble status={status} />}
+              {status && <StatusBubble status={status} onShowMails={() => setView({ kind: "mails" })} />}
             </div>
-            <button
-              type="button"
-              onClick={() => setView({ kind: "form", event: null })}
-              className={`${buttonClass} bg-or text-sapin-950`}
-            >
-              <Plus size={18} weight="bold" />
-              Nouvel événement
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setView({ kind: "mails" })}
+                className={`${buttonClass} border border-creme/30`}
+              >
+                <EnvelopeSimple size={18} />
+                E-mails envoyés
+              </button>
+              <button
+                type="button"
+                onClick={() => setView({ kind: "form", event: null })}
+                className={`${buttonClass} bg-or text-sapin-950`}
+              >
+                <Plus size={18} weight="bold" />
+                Nouvel événement
+              </button>
+            </div>
           </div>
 
           {error && (

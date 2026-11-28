@@ -44,7 +44,7 @@ db()->prepare(
 $mail = admin_reset_mail(site_url() . '/admin/#reset=' . $token, $expires);
 $sent = 0;
 foreach (admin_emails() as $email) {
-    if (send_mail((string) $email, $mail)) {
+    if (send_mail((string) $email, $mail, null, null, 'admin_reset')) {
         $sent++;
     } else {
         error_log("OuiSnap : échec de l'envoi du lien de réinitialisation à " . mask_email((string) $email));
