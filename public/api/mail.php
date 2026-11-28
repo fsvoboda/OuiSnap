@@ -646,7 +646,7 @@ function queued_mail(array $row): array
             if (empty($event['organizer_email'])) {
                 return ['abandon', "pas d'adresse d'organisateurs"];
             }
-            return ['send', $event['organizer_email'], organizer_delete_mail($event, $when)];
+            return ['send', organizer_recipients($event), organizer_delete_mail($event, $when)];
         }
         $address = admin_emails()[(int) ($row['recipient'] ?? 0) - 1] ?? '';
         if (!is_string($address) || $address === '') {
@@ -693,7 +693,7 @@ function queued_mail(array $row): array
         if (event_state($event) === 'upcoming') {
             return ['retry', 'album pas encore ouvert'];
         }
-        return ['send', $event['organizer_email'], organizer_open_mail($event)];
+        return ['send', organizer_recipients($event), organizer_open_mail($event)];
     }
     if ($row['kind'] === MAIL_REVEAL_ORGANIZER) {
         if (!is_revealed($event)) {
@@ -702,7 +702,7 @@ function queued_mail(array $row): array
         $stmt = db()->prepare('SELECT COUNT(*), COUNT(DISTINCT guest_id) FROM photos WHERE event_id = ?');
         $stmt->execute([(int) $event['id']]);
         [$photos, $guests] = $stmt->fetch(PDO::FETCH_NUM);
-        return ['send', $event['organizer_email'], organizer_reveal_mail($event, (int) $photos, (int) $guests)];
+        return ['send', organizer_recipients($event), organizer_reveal_mail($event, (int) $photos, (int) $guests)];
     }
     return ['abandon', 'nature de message inconnue'];
 }

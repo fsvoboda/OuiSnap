@@ -31,7 +31,7 @@ stateDiagram-v2
     Revele --> [*]: suppression par l'admin
 ```
 
-1. **Création.** Franck crée l'événement dans l'administration : type, nom de l'album, nom et e-mail des organisateurs, dates, limites, qualité des photos. Le QR code et le lien privé des organisateurs sont créés avec lui.
+1. **Création.** Franck crée l'événement dans l'administration : type, nom de l'album, nom et e-mail des organisateurs, dates, limites, qualité des photos. On peut indiquer plusieurs e-mails d'organisateurs, séparés par un point-virgule : chacun reçoit les messages. Le QR code et le lien privé des organisateurs sont créés avec lui.
 2. **À venir.** Avant la date de début, le QR code répond « L'album n'est pas encore ouvert » et indique le jour et l'heure d'ouverture.
 3. **Ouverture.** À la date de début, les invités peuvent photographier. Les organisateurs reçoivent un e-mail avec le QR code et le lien de leur album.
 4. **Prise de photos.** Les invités scannent, se présentent, photographient. Les organisateurs suivent les compteurs, mais ne voient aucune image.

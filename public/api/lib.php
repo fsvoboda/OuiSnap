@@ -105,6 +105,17 @@ function guest_max_photos(array $event, bool $hasEmail): ?int
     return (int) $max + ($hasEmail ? EMAIL_BONUS : 0);
 }
 
+// Adresses des organisateurs : une ou plusieurs, enregistrées séparées par « ; » (admin-event-save.php).
+const ORGANIZER_EMAILS_MAX = 5;
+
+// Destinataires d'un message aux organisateurs, au format d'une liste d'adresses de mail() (« a@x.fr, b@y.fr ») :
+// un seul message part à toutes les adresses. Chaîne vide s'il n'y en a pas.
+function organizer_recipients(array $event): string
+{
+    $addresses = array_filter(array_map('trim', explode(';', (string) ($event['organizer_email'] ?? ''))));
+    return implode(', ', $addresses);
+}
+
 function event_payload(array $event, bool $hasEmail = false): array
 {
     return [

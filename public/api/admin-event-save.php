@@ -49,12 +49,26 @@ if ($organizerName === '' || mb_strlen($organizerName) > 80) {
     fail(422, 'invalid', 'Le nom des organisateurs est obligatoire (80 caractères au plus).');
 }
 // E-mail des organisateurs, obligatoire : message à l'ouverture et à la révélation.
-$organizerEmail = strtolower(trim((string) ($_POST['organizerEmail'] ?? '')));
-if ($organizerEmail === '') {
+// Plusieurs adresses possibles, séparées par un point-virgule (la virgule est acceptée aussi). Elles sont enregistrées
+// en minuscules, sans doublon, séparées par « ; », et chaque message aux organisateurs part à toutes.
+$organizerAddresses = array_values(array_unique(array_filter(
+    array_map(fn ($address) => strtolower(trim($address)), preg_split('/[;,]/', (string) ($_POST['organizerEmail'] ?? ''))),
+    fn ($address) => $address !== ''
+)));
+if ($organizerAddresses === []) {
     fail(422, 'invalid', "L'e-mail des organisateurs est obligatoire.");
 }
-if (strlen($organizerEmail) > 254 || !filter_var($organizerEmail, FILTER_VALIDATE_EMAIL)) {
-    fail(422, 'invalid', "L'e-mail des organisateurs ne semble pas valide.");
+if (count($organizerAddresses) > ORGANIZER_EMAILS_MAX) {
+    fail(422, 'invalid', sprintf('Indiquez %d adresses e-mail au plus pour les organisateurs.', ORGANIZER_EMAILS_MAX));
+}
+foreach ($organizerAddresses as $address) {
+    if (!filter_var($address, FILTER_VALIDATE_EMAIL)) {
+        fail(422, 'invalid', "L'adresse « $address » ne semble pas valide.");
+    }
+}
+$organizerEmail = implode('; ', $organizerAddresses);
+if (strlen($organizerEmail) > 254) {
+    fail(422, 'invalid', 'Les adresses des organisateurs dépassent 254 caractères au total.');
 }
 $starts = posted_date('startsAt', 'La date de début', true);
 $closes = posted_date('closesAt', 'La date de clôture', false);

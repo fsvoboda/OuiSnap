@@ -174,18 +174,20 @@ export function EventForm({
           </label>
           <input
             id="organizerEmail"
-            type="email"
+            type="text"
+            inputMode="email"
             required
             maxLength={254}
             autoComplete="off"
             value={organizerEmail}
             onChange={(change) => setOrganizerEmail(change.target.value)}
-            placeholder="julie.enzo@exemple.fr"
+            placeholder="julie@exemple.fr; enzo@exemple.fr"
             className={inputClass}
           />
           <p className="text-sm text-brume">
-            Ils reçoivent un message à l&apos;ouverture, avec le QR code et le
-            lien de leur album, puis un autre à la révélation.
+            Plusieurs adresses possibles, séparées par un point-virgule. Elles
+            reçoivent un message à l&apos;ouverture, avec le QR code et le lien
+            de leur album, puis un autre à la révélation.
           </p>
         </div>
       </div>

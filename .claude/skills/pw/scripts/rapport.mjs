@@ -1,6 +1,6 @@
 // Bilan des tests Playwright de OuiSnap : fabrique .playwright-mcp/rapport-pw.html à partir de resultats.json.
 // Chaque script de test enregistre son résultat dans .playwright-mcp/dernier-<test>.json (avec date et heures). Ensuite :
-//   node .claude/skills/pw/scripts/rapport.mjs ajouter <mariage|mot-de-passe|types|reprise|qualite>   ajoute ce passage à l'historique
+//   node .claude/skills/pw/scripts/rapport.mjs ajouter <mariage|mot-de-passe|types|reprise|qualite|organisateurs>   ajoute ce passage à l'historique
 //   node .claude/skills/pw/scripts/rapport.mjs                                        régénère seulement la page
 // La sortie donne le verdict et la liste des captures à publier avec la page.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -144,6 +144,28 @@ const TESTS = [
       ["qualite-3-case-cochee.png", "Fiche rouverte : case cochée"],
       ["qualite-4-invite-haute-qualite.png", "Invité : haute qualité"],
       ["qualite-5-case-decochee.png", "Case décochée de nouveau"],
+    ],
+  },
+  {
+    id: "organisateurs",
+    name: "Plusieurs adresses pour les organisateurs",
+    script: "e2e-organisateurs.js",
+    summary:
+      "Le champ « E-mail des organisateurs » accepte plusieurs adresses séparées par un point-virgule : saisie nettoyée (minuscules, espaces et doublons retirés) et réaffichée telle quelle à la réouverture, adresse invalide refusée avec son nom, plafond de cinq adresses, adresse seule toujours acceptée, et message d'ouverture envoyé en un seul envoi à toutes les adresses.",
+    limits: [
+      "En local, aucun e-mail ne part : l'envoi est lu dans le journal .local/mails.log, pas dans une vraie boîte de réception.",
+      "Les messages de révélation et d'avertissement de suppression utilisent la même liste d'adresses mais ne sont pas rejoués ici.",
+      "MySQL (production) n'est pas couvert : le test tourne sur SQLite.",
+    ],
+    expected: [
+      { pattern: /401 \(Unauthorized\)/, why: "la page admin vérifie s'il existe une session avant la connexion" },
+      { pattern: /422 \(Unprocessable/, why: "saisie refusée volontairement par le serveur (adresse invalide, trop d'adresses)" },
+    ],
+    shots: [
+      ["organisateurs-1-saisie.png", "Saisie avec majuscules, espaces et doublon"],
+      ["organisateurs-2-reaffichage.png", "Fiche rouverte : adresses nettoyées"],
+      ["organisateurs-3-adresse-invalide.png", "Adresse invalide refusée"],
+      ["organisateurs-4-six-adresses.png", "Six adresses refusées"],
     ],
   },
 ];

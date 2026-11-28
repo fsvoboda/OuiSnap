@@ -156,7 +156,7 @@ Les transitions sont déterminées par l'heure : personne ne « passe » un albu
 
 - RG-08 : le nom de l'album est obligatoire, 120 caractères au plus (admin-event-save.php).
 - RG-09 : la nature est mariage, baptême, anniversaire ou autre (lib.php : `EVENT_KINDS`).
-- RG-10 : le nom des organisateurs est obligatoire, 80 caractères au plus ; l'e-mail des organisateurs est obligatoire, valide, 254 caractères au plus. Ces règles valent aussi à chaque modification (admin-event-save.php).
+- RG-10 : le nom des organisateurs est obligatoire, 80 caractères au plus ; l'e-mail des organisateurs est obligatoire : une ou plusieurs adresses valides, séparées par un point-virgule (la virgule est acceptée aussi), 5 au plus, 254 caractères au total, enregistrées en minuscules sans doublon. Ces règles valent aussi à chaque modification (admin-event-save.php).
 - RG-11 : le début et la révélation sont obligatoires ; la révélation doit suivre le début (admin-event-save.php).
 - RG-12 : la clôture est facultative ; si elle est donnée, elle doit suivre la révélation. Elle se saisit comme un jour : l'album reste accessible jusqu'à 23h59 de ce jour, heure du navigateur de l'administrateur (event-form.tsx). Vide, l'album n'est jamais clôturé, donc jamais supprimé automatiquement (RG-118). Repousser la clôture repousse aussi l'échéance de suppression (RG-117).
 - RG-13 : les deux limites (photographes, photos par photographe) sont des entiers de 1 à 65 535, ou vides pour « illimité » (admin-event-save.php).
