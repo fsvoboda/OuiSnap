@@ -82,6 +82,8 @@ Après la révélation, les organisateurs posent ou retirent un coup de cœur su
 
 Il voit tous les événements (état, dates, nombre de photographes, de photos et leur poids, adresses e-mail recueillies). Il voit toutes les photos à tout moment, même avant la révélation et après la clôture, rangées par photographe, avec les coups de cœur. Il peut supprimer une photo, même après la révélation, ou un événement entier.
 
+En haut de l'administration, il voit la version du site en ligne : son numéro et la date de sa mise en ligne.
+
 ### E-mails envoyés
 
 | Message | Pour qui | Quand |

@@ -345,6 +345,7 @@ export function AdminApp() {
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
           <Logo className="text-3xl" />
           <p className="libelle text-or-clair">Administration</p>
+          <AppVersion />
         </div>
         <button type="button" onClick={logout} aria-label="Déconnexion"
           className={`${buttonClass} shrink-0 border border-creme/30`}>
@@ -565,5 +566,26 @@ export function AdminApp() {
         </main>
       )}
     </div>
+  );
+}
+
+// Version en ligne : numéro (nombre de commits) et date de compilation, figés par next.config.ts.
+function AppVersion() {
+  const version = process.env.APP_VERSION;
+  const builtAt = process.env.APP_BUILT_AT;
+  if (!version || !builtAt) return null;
+  const date = new Date(builtAt).toLocaleString("fr-FR", {
+    timeZone: "Europe/Paris",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return (
+    <p className="text-sm text-brume" title={`Commit ${process.env.APP_COMMIT}`}>
+      Version {version}
+      {process.env.APP_DIRTY ? " (modifiée)" : ""} · {date}
+    </p>
   );
 }
