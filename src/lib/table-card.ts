@@ -264,14 +264,14 @@ const DESSINS: Record<Kind, Dessin> = { mariage, bapteme, anniversaire, autre };
 // recto-verso de bureau se décale de 2 à 3 mm : il reste alors 12 mm du côté serré, et rien
 // n'approche la coupe.
 
-const SITE_PHOTOGRAPHE = "https://www.pourunouieternel.fr";
+export const SITE_PHOTOGRAPHE = "https://www.pourunouieternel.fr";
 
 // Coupe imposée après la virgule : c'est la respiration d'un faire-part, pas l'affaire d'un algorithme.
-const SLOGAN = ["La fête,", "vue par vous."];
+export const SLOGAN = ["La fête,", "vue par vous."];
 
 // Version resserrée de deux mots par rapport au contenu validé (« et dirigez-le vers » → « , visez »),
 // sens inchangé : chaque étape tient ainsi sur deux lignes au corps 40, le plancher d'une consigne.
-const ETAPES = [
+export const ETAPES = [
   "Ouvrez l’appareil photo de votre téléphone, visez le code au recto.",
   "Touchez le lien qui s’affiche à l’écran, puis choisissez un pseudo.",
   "Photographiez la fête : vos photos rejoignent l’album.",
@@ -279,7 +279,7 @@ const ETAPES = [
 
 // Posée juste sous la troisième étape, là où naît le doute. Points médians : elle se lit en trois
 // coups d'œil au lieu d'une phrase.
-const REASSURANCE = "Rien à installer · Aucun compte · Un pseudo suffit";
+export const REASSURANCE = "Rien à installer · Aucun compte · Un pseudo suffit";
 
 // La seule phrase de la carte qui crée une urgence, et elle arrive après l'explication, jamais avant.
 const FINALE = ["Ce que vous ne photographiez pas,", "personne ne le verra."];

@@ -196,7 +196,7 @@ OuiSnap-1/
 │   │   ├── guest/          appli invité
 │   │   ├── album/          album des organisateurs
 │   │   └── admin/          administration
-│   └── lib/                fonctions partagées du front (dont la file d'envoi : upload-queue.ts, photo-store.ts, wake-lock.ts ; les cartes imprimables : card-kit.ts, table-card.ts, organizer-card.ts ; qr.ts)
+│   └── lib/                fonctions partagées du front (dont la file d'envoi : upload-queue.ts, photo-store.ts, wake-lock.ts ; les cartes imprimables : card-kit.ts, table-card.ts, organizer-card.ts, poster.ts ; qr.ts)
 └── .claude/skills/pw/      tests de bout en bout et leur bilan
 ```
 
@@ -267,8 +267,9 @@ Chaque page est un dossier de [`../src/app/`](../src/app/). Les paramètres sont
 | [`pinch.ts`](../src/lib/pinch.ts) | `usePinch()` : pincement à deux doigts et glissement à un doigt. |
 | [`qr.ts`](../src/lib/qr.ts) | `guestUrl()` (`/e/?c=CODE`), `albumUrl()` (`/album/?k=CLÉ`, l'album privé), `qrDataUrl()` (QR code sans logo, couleur `#1a2620` sur blanc) et `uploadEventQr()`, qui dépose sur le serveur l'image du QR code des invités pour les e-mails. Ce QR code des e-mails, celui de la page des organisateurs et celui du plein écran n'ont pas de logo. |
 | [`shutter.ts`](../src/lib/shutter.ts) | Son d'obturateur synthétisé, sans fichier audio. |
-| [`card-kit.ts`](../src/lib/card-kit.ts) | Outils de dessin communs aux cartes imprimables : couleurs, canevas, textes (espacé, courbe, règle du nom, paragraphe), QR code tracé module par module avec son cartouche, plaque, logo, motifs, écriture du PDF (voir [5.9](#59-cartes-imprimables)). |
-| [`table-card.ts`](../src/lib/table-card.ts) | PDF des tables : `drawTableCard()` dessine le recto d'une carte A6 (1240 × 1748 px) selon la nature de l'événement, `drawTableBack()` son dos ; `downloadTablePdf()` pose le recto quatre fois sur une page A4 puis le dos quatre fois sur une seconde page. Fichier `ouisnap-tables-<code>.pdf`. |
+| [`card-kit.ts`](../src/lib/card-kit.ts) | Outils de dessin communs aux cartes imprimables : couleurs, canevas, textes (espacé, courbe, règle du nom, paragraphe ; `corpsMinUneLigne` pour l'affiche), QR code tracé module par module avec son cartouche, plaque (`plaque()` accepte une taille `cote` et un code `code` pour l'affiche), logo, motifs, écriture du PDF (voir [5.9](#59-cartes-imprimables)). |
+| [`table-card.ts`](../src/lib/table-card.ts) | PDF des tables : `drawTableCard()` dessine le recto d'une carte A6 (1240 × 1748 px) selon la nature de l'événement, `drawTableBack()` son dos ; `downloadTablePdf()` pose le recto quatre fois sur une page A4 puis le dos quatre fois sur une seconde page. Fichier `ouisnap-tables-<code>.pdf`. Exporte aussi `ETAPES`, `REASSURANCE`, `SLOGAN` et `SITE_PHOTOGRAPHE`, repris par l'affiche. |
+| [`poster.ts`](../src/lib/poster.ts) | Affiche A4 « PDF pour les murs » : `drawPoster()` dessine la page (2 480 × 3 508 px) selon la nature de l'événement, `downloadPosterPdf()` la télécharge. `posterAvailable(kind)` dit si une nature a son modèle (seul le mariage pour l'instant) : l'administration ne propose le bouton que dans ce cas, et `drawPoster()` refuse les autres. Fichier `ouisnap-affiche-<code>.pdf`. |
 | [`organizer-card.ts`](../src/lib/organizer-card.ts) | PDF des organisateurs : `drawOrganizerCard()` dessine deux volets côte à côte (2480 × 1754 px, A5 paysage), `downloadOrganizerPdf()` le pose deux fois sur une page A4. Fichier `ouisnap-organisateurs-<code>.pdf`. |
 
 ### 5.4 Session de l'invité
@@ -450,7 +451,7 @@ Les e-mails et les PDF des cartes reprennent ces couleurs en dur (`public/api/ma
 
 ### 5.9 Cartes imprimables
 
-Trois fichiers de `src/lib` fabriquent les PDF des cartes, entièrement dans le navigateur de l'administrateur : aucune donnée n'est envoyée au serveur et aucune image n'est ajoutée au dépôt. `card-kit.ts` porte les outils communs, `table-card.ts` les quatre cartes de table (recto et dos), `organizer-card.ts` la carte des organisateurs. Les règles de produit correspondantes sont dans le PDD (RG-96 à RG-104).
+Quatre fichiers de `src/lib` fabriquent les PDF des cartes et de l'affiche, entièrement dans le navigateur de l'administrateur : aucune donnée n'est envoyée au serveur et aucune image n'est ajoutée au dépôt. `card-kit.ts` porte les outils communs, `table-card.ts` les quatre cartes de table (recto et dos), `organizer-card.ts` la carte des organisateurs, `poster.ts` l'affiche A4 pour les murs. Les règles de produit correspondantes sont dans le PDD (RG-96 à RG-104, RG-137 et RG-138).
 
 **Canevas 2D et polices.** Chaque carte est tracée sur un `<canvas>` blanc (`nouvelleCarte()`). Avant tout dessin, `document.fonts.load()` charge Cormorant Garamond (500 et 500 italique) et Montserrat (500 et 600), lues dans les variables CSS du site : sans cela le premier dessin partirait en police de repli. Les coordonnées sont en pixels à 300 points par pouce.
 

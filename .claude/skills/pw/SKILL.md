@@ -20,8 +20,9 @@ Franck est photographe, pas développeur. Lui rendre compte en termes de ce que 
 | `qualite` | `scripts/e2e-qualite.js` | Réglage « Photos en haute qualité » : décoché par défaut, enregistré, transmis à l'invité, photo importée à 2560 px en standard et 4096 px en haute qualité |
 | `organisateurs` | `scripts/e2e-organisateurs.js` | Plusieurs adresses pour les organisateurs (point-virgule) : nettoyage et réaffichage, adresse invalide nommée, plafond de 5, adresse seule, message d'ouverture « À : a, b » dans mails.log |
 | `emails` | `scripts/e2e-emails.js` | Page « E-mails envoyés » de l'admin : bienvenue, ouverture (deux organisateurs), mot de passe oublié, filtre par événement, lien de la bulle, retour, largeur 390 px, suppression en cascade. Demande un lien « mot de passe oublié » : lancer `base-locale.sh mdp` avant ET après, comme pour `mot-de-passe` |
+| `affiche` | `scripts/e2e-affiche.js` | Affiche A4 « PDF pour les murs » d'un mariage : bouton à côté de « PDF pour les tables », PDF d'une page A4 téléchargé, cartes de table toujours là, bouton absent pour un baptême, largeur 390 px. Le QR code n'est pas décodé (pas de jsQR) |
 
-Sans précision de Franck, jouer les sept. S'il en nomme un, ne jouer que celui-là : le bilan garde le dernier résultat des autres.
+Sans précision de Franck, jouer les huit. S'il en nomme un, ne jouer que celui-là : le bilan garde le dernier résultat des autres.
 
 ## Déroulé d'un passage
 
@@ -102,7 +103,7 @@ Prendre `scripts/e2e-mariage.js` pour modèle : ses sélecteurs sont éprouvés.
 
 - Un script est une fonction `async (page) => { … }` jouée dans le serveur Playwright : pas de `require`, pas d'accès aux fichiers. Tout passe par `page` et `page.context()`.
 - Le scénario remplit `log` : une ligne `N. Titre` par étape, puis `  ✓ texte` par contrôle réussi (deux espaces, coche). Un constat qui ne doit pas arrêter le test s'écrit `  ✗ texte`. Le bilan s'appuie sur cette forme.
-- La fin du fichier (bloc « Enregistrement du résultat ») est commune aux sept scripts : la recopier telle quelle dans un nouveau test, en changeant seulement son identifiant.
+- La fin du fichier (bloc « Enregistrement du résultat ») est commune aux huit scripts : la recopier telle quelle dans un nouveau test, en changeant seulement son identifiant.
 - Il n'y a pas de webcam : la caméra est remplacée par un flux vidéo synthétique (`addInitScript` sur `getUserMedia`). Pour dévoiler un album sans attendre le lendemain, l'admin avance la date de révélation.
 - Les captures vont dans `.playwright-mcp/e2e/`. Celles de l'admin se prennent sans `fullPage`.
 - Pour un nouveau test, l'ajouter au tableau `TESTS` de `scripts/rapport.mjs` (nom, résumé, limites, captures avec leur légende), et à la table en tête de ce fichier.

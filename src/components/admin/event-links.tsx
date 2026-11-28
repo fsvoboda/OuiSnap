@@ -4,6 +4,7 @@ import { ArrowSquareOut, Check, Copy, DownloadSimple, FilePdf, LockKey, QrCode }
 import { useEffect, useState } from "react";
 import { downloadOrganizerPdf } from "@/lib/organizer-card";
 import { imageQr } from "@/lib/card-kit";
+import { downloadPosterPdf, posterAvailable } from "@/lib/poster";
 import { albumUrl, guestUrl as guestUrlOf } from "@/lib/qr";
 import { downloadTablePdf } from "@/lib/table-card";
 import { buttonClass, type AdminEvent } from "./types";
@@ -50,7 +51,27 @@ function CopyRow({ label, url }: { label: string; url: string }) {
   );
 }
 
-// Un QR code avec ses deux téléchargements (PDF à imprimer, image seule). Les deux cases se
+const pdfButtonClass = buttonClass.replace("px-5", "px-4");
+
+// Création d'un PDF : état « Préparation… » le temps du dessin, message si elle échoue.
+function usePdf(make: () => Promise<void>) {
+  const [printing, setPrinting] = useState(false);
+  const [error, setError] = useState(false);
+  async function print() {
+    setPrinting(true);
+    setError(false);
+    try {
+      await make();
+    } catch {
+      setError(true);
+    } finally {
+      setPrinting(false);
+    }
+  }
+  return { printing, error, print };
+}
+
+// Un QR code avec ses téléchargements (PDF à imprimer, affiche A4 éventuelle, image seule). Les deux cases se
 // ressemblent exprès, sauf par leur titre et leur liseré : on ne doit pas imprimer l'une pour l'autre.
 function QrCase({
   title,
@@ -62,6 +83,7 @@ function QrCase({
   pdfLabel,
   printNote,
   onPdf,
+  poster,
   isPrivate = false,
 }: {
   title: string;
@@ -73,11 +95,13 @@ function QrCase({
   pdfLabel: string;
   printNote?: string;
   onPdf: () => Promise<void>;
+  // Second PDF du même QR code : l'affiche A4 à poser au mur (invités seulement).
+  poster?: { label: string; note: string; onPdf: () => Promise<void> };
   isPrivate?: boolean;
 }) {
   const [qr, setQr] = useState<string | null>(null);
-  const [printing, setPrinting] = useState(false);
-  const [printError, setPrintError] = useState(false);
+  const cards = usePdf(onPdf);
+  const posterPdf = usePdf(poster?.onPdf ?? (async () => {}));
 
   useEffect(() => {
     let cancelled = false;
@@ -90,18 +114,6 @@ function QrCase({
       cancelled = true;
     };
   }, [url, isPrivate]);
-
-  async function print() {
-    setPrinting(true);
-    setPrintError(false);
-    try {
-      await onPdf();
-    } catch {
-      setPrintError(true);
-    } finally {
-      setPrinting(false);
-    }
-  }
 
   return (
     <section
@@ -126,26 +138,43 @@ function QrCase({
       ) : (
         <div className={`w-40 animate-pulse rounded-xl bg-sapin-700 ${isPrivate ? "h-[11.7rem]" : "h-40"}`} />
       )}
-      <div className="flex flex-wrap gap-3">
-        {/* Une seule action dominante, celle des tables : le PDF privé reste en contour. */}
+      {/* Les PDF à imprimer sur une ligne (retour à la ligne sur un écran étroit), l'image seule dessous. */}
+      <div className="flex flex-wrap gap-x-2 gap-y-3">
+        {/* Action dominante en or plein : les PDF des invités. Le PDF privé reste en contour. Les deux
+            PDF des invités tiennent côte à côte dans une demi-largeur : marges intérieures et écart
+            un peu resserrés. */}
         <button
           type="button"
-          onClick={print}
-          disabled={printing}
-          className={`${buttonClass} ${isPrivate ? "border border-or text-or-clair" : "bg-or text-sapin-950"}`}
+          onClick={cards.print}
+          disabled={cards.printing}
+          className={`${pdfButtonClass} ${isPrivate ? "border border-or text-or-clair" : "bg-or text-sapin-950"}`}
         >
           <FilePdf size={18} weight="bold" />
-          {printing ? "Préparation…" : pdfLabel}
+          {cards.printing ? "Préparation…" : pdfLabel}
         </button>
-        {qr && (
+        {poster && (
+          <button
+            type="button"
+            onClick={posterPdf.print}
+            disabled={posterPdf.printing}
+            className={`${pdfButtonClass} bg-or text-sapin-950`}
+          >
+            <FilePdf size={18} weight="bold" />
+            {posterPdf.printing ? "Préparation…" : poster.label}
+          </button>
+        )}
+      </div>
+      {qr && (
+        <div className="flex">
           <a href={qr} download={imageName} className={`${buttonClass} border border-creme/30`}>
             <DownloadSimple size={18} />
             {imageLabel}
           </a>
-        )}
-      </div>
+        </div>
+      )}
       {printNote && <p className="text-xs leading-relaxed text-brume">{printNote}</p>}
-      {printError && (
+      {poster && <p className="text-xs leading-relaxed text-brume">{poster.note}</p>}
+      {(cards.error || posterPdf.error) && (
         <p role="alert" className="text-sm text-[#f0a39e]">
           Le PDF n&apos;a pas pu être créé. Réessayez.
         </p>
@@ -158,20 +187,36 @@ function QrCase({
 export function EventLinks({ event }: { event: AdminEvent }) {
   const guestUrl = guestUrlOf(event.code);
   const privateUrl = event.albumKey ? albumUrl(event.albumKey) : null;
+  // Affiche A4 pour les murs : seulement pour les natures qui ont leur modèle (le mariage, pour l'instant).
+  const withPoster = posterAvailable(event.kind);
 
   return (
     <div className="flex flex-col gap-6 border-t border-creme/15 pt-5">
       <div className="grid gap-4 md:grid-cols-2">
         <QrCase
           title="QR code des invités"
-          hint="À poser sur les tables : les invités le scannent pour photographier. Le PDF contient quatre cartes A6 à découper, et leur dos sur une seconde page."
+          hint={
+            withPoster
+              ? "À poser sur les tables et aux murs : les invités le scannent pour photographier. Le PDF pour les tables contient quatre cartes A6 à découper, et leur dos sur une seconde page. Le PDF pour les murs est une affiche A4 avec le QR code et le mode d'emploi."
+              : "À poser sur les tables : les invités le scannent pour photographier. Le PDF contient quatre cartes A6 à découper, et leur dos sur une seconde page."
+          }
           url={guestUrl}
           alt={`QR code des invités de l'album ${event.title}`}
           imageName={`ouisnap-qr-${event.code}.png`}
           imageLabel="QR code des invités seul"
           pdfLabel="PDF pour les tables"
-          printNote="À imprimer en recto-verso, retournement sur le bord long, à l'échelle 100 % (surtout pas « ajuster à la page » : les QR codes en dépendent). Faites une feuille d'essai avant la série."
+          printNote="PDF pour les tables : à imprimer en recto-verso, retournement sur le bord long, à l'échelle 100 % (surtout pas « ajuster à la page » : les QR codes en dépendent). Faites une feuille d'essai avant la série."
           onPdf={() => downloadTablePdf({ title: event.title, kind: event.kind, url: guestUrl, code: event.code })}
+          poster={
+            withPoster
+              ? {
+                  label: "PDF pour les murs",
+                  note: "PDF pour les murs : à imprimer en A4, recto seul, à l'échelle 100 %.",
+                  onPdf: () =>
+                    downloadPosterPdf({ title: event.title, kind: event.kind, url: guestUrl, code: event.code }),
+                }
+              : undefined
+          }
         />
         {privateUrl && (
           <QrCase

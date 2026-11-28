@@ -185,6 +185,8 @@ export type RegleNom = {
   largeur: (corps: number, lignes: 1 | 2, rang: number) => number;
   corpsMax?: number;
   corpsMaxDeuxLignes?: number;
+  // Corps sous lequel on passe à deux lignes (56 px par défaut ; l'affiche A4 passe plus tôt).
+  corpsMinUneLigne?: number;
 };
 
 const CORPS_NOM = 88;
@@ -213,7 +215,7 @@ export function composerNom(ctx: CanvasRenderingContext2D, nom: string, regle: R
     ctx.font = regle.police(corps);
     return hauteurNom(corps, 1) <= regle.hauteur && tient(texte, regle.largeur(corps, 1, 0));
   };
-  for (let corps = regle.corpsMax ?? CORPS_NOM; corps >= CORPS_MIN_UNE_LIGNE; corps -= 4) {
+  for (let corps = regle.corpsMax ?? CORPS_NOM; corps >= (regle.corpsMinUneLigne ?? CORPS_MIN_UNE_LIGNE); corps -= 4) {
     if (uneLigne(corps)) return { corps, lignes: [texte] };
   }
   const largeurs = (corps: number): [number, number] => [regle.largeur(corps, 2, 0), regle.largeur(corps, 2, 1)];
@@ -246,6 +248,7 @@ export function nomDroit(
     zone: [haut: number, bas: number];
     corpsMax?: number;
     corpsMaxDeuxLignes?: number;
+    corpsMinUneLigne?: number;
   },
 ) {
   const { ctx } = c;
@@ -257,6 +260,7 @@ export function nomDroit(
     largeur: () => options.largeur,
     corpsMax: options.corpsMax,
     corpsMaxDeuxLignes: options.corpsMaxDeuxLignes,
+    corpsMinUneLigne: options.corpsMinUneLigne,
   });
   ctx.font = police(corps);
   ctx.fillStyle = SAPIN;
@@ -418,13 +422,16 @@ export async function imageQr(url: string, bandeau?: string) {
 }
 
 // La plaque blanche et son QR code. Rien d'autre ne doit être dessiné dans ce carré : c'est la
-// marge calme qui garantit la lecture.
+// marge calme qui garantit la lecture. Par défaut, la plaque des cartes A6 (780 px, code de 590 px
+// visés) ; l'affiche A4 en demande une plus grande (`cote`, et `code`, le côté visé du code).
 export function plaque(
   c: Carte,
   url: string,
   haut: number,
   options: {
     gauche?: number;
+    cote?: number;
+    code?: number;
     contour?: { couleur: string; epaisseur: number };
     // Étiquette sapin fixée au-dessus de la plaque, hors d'elle (carte des organisateurs). Elle a
     // la largeur de la plaque : même si la carte est pliée, le QR code porte sa mention.
@@ -433,33 +440,34 @@ export function plaque(
 ) {
   const { ctx } = c;
   const gauche = options.gauche ?? 230;
+  const cote = options.cote ?? COTE_PLAQUE;
   ctx.fillStyle = BLANC;
-  ctx.fillRect(gauche, haut, COTE_PLAQUE, COTE_PLAQUE);
+  ctx.fillRect(gauche, haut, cote, cote);
   if (options.contour) {
     ctx.strokeStyle = options.contour.couleur;
     ctx.lineWidth = options.contour.epaisseur;
     ctx.lineJoin = "miter";
-    ctx.strokeRect(gauche, haut, COTE_PLAQUE, COTE_PLAQUE);
+    ctx.strokeRect(gauche, haut, cote, cote);
   }
 
   const qr = coderQr(url);
-  const pas = Math.ceil(590 / qr.modules.size);
-  const marge = Math.round((COTE_PLAQUE - pas * qr.modules.size) / 2);
+  const pas = Math.ceil((options.code ?? 590) / qr.modules.size);
+  const marge = Math.round((cote - pas * qr.modules.size) / 2);
   tracerQr(c, qr, gauche + marge, haut + marge, pas);
 
   if (options.onglet) {
     const hauteur = 96;
     const bas = haut - (options.onglet.leve ?? 0);
-    const centre = gauche + COTE_PLAQUE / 2;
+    const centre = gauche + cote / 2;
     ctx.fillStyle = SAPIN;
     ctx.beginPath();
-    ctx.roundRect(gauche, bas - hauteur, COTE_PLAQUE, hauteur, [14, 14, 0, 0]);
+    ctx.roundRect(gauche, bas - hauteur, cote, hauteur, [14, 14, 0, 0]);
     ctx.fill();
     if (options.onglet.lisere) {
       ctx.save();
       ctx.clip();
       ctx.fillStyle = options.onglet.lisere;
-      ctx.fillRect(gauche, bas - hauteur, COTE_PLAQUE, 10);
+      ctx.fillRect(gauche, bas - hauteur, cote, 10);
       ctx.restore();
     }
     ctx.font = baton(c, 40, 600);

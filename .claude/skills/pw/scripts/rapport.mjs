@@ -1,6 +1,6 @@
 // Bilan des tests Playwright de OuiSnap : fabrique .playwright-mcp/rapport-pw.html à partir de resultats.json.
 // Chaque script de test enregistre son résultat dans .playwright-mcp/dernier-<test>.json (avec date et heures). Ensuite :
-//   node .claude/skills/pw/scripts/rapport.mjs ajouter <mariage|mot-de-passe|types|reprise|qualite|organisateurs|emails>   ajoute ce passage à l'historique
+//   node .claude/skills/pw/scripts/rapport.mjs ajouter <mariage|mot-de-passe|types|reprise|qualite|organisateurs|emails|affiche>   ajoute ce passage à l'historique
 //   node .claude/skills/pw/scripts/rapport.mjs                                        régénère seulement la page
 // La sortie donne le verdict et la liste des captures à publier avec la page.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -186,6 +186,26 @@ const TESTS = [
       ["emails-1-journal.png", "Journal : tous les messages"],
       ["emails-2-filtre.png", "Filtre sur l'événement de test"],
       ["emails-3-telephone.png", "Largeur téléphone (390 px)"],
+    ],
+  },
+  {
+    id: "affiche",
+    name: "Affiche A4 « PDF pour les murs »",
+    script: "e2e-affiche.js",
+    summary:
+      "Le bouton « PDF pour les murs » d'un mariage : visible à côté de « PDF pour les tables » dans le bloc « QR code des invités », téléchargement de ouisnap-affiche-<code>.pdf (une seule page A4, avec une image), cartes de table toujours téléchargeables, bouton absent pour un baptême, et bloc sans défilement horizontal en largeur téléphone (390 px).",
+    limits: [
+      "Le QR code de l'affiche n'est pas décodé : aucune bibliothèque de lecture de QR code (jsQR) n'est installée, et un script Playwright ne peut pas en charger. L'adresse encodée et le petit QR code vers PourUnOuiEternel ne sont donc pas vérifiés ; le dessin de la page non plus (aucun contrôle visuel du PDF lui-même).",
+      "Seul le mariage a une affiche : les autres natures ne sont vérifiées que par l'absence du bouton (baptême).",
+      "L'impression réelle (marges, échelle 100 %) n'est pas testée.",
+    ],
+    expected: [
+      { pattern: /401 \(Unauthorized\)/, why: "la page admin vérifie s'il existe une session avant la connexion" },
+    ],
+    shots: [
+      ["affiche-1-bloc-ordinateur.png", "Bloc « QR code des invités » d'un mariage (ordinateur)"],
+      ["affiche-2-bapteme.png", "Même bloc pour un baptême : pas d'affiche"],
+      ["affiche-3-bloc-telephone.png", "Bloc en largeur téléphone (390 px)"],
     ],
   },
 ];
